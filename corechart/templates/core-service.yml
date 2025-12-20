@@ -1,0 +1,13 @@
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: core
+spec:
+  type: "{{ .Values.core.env.core_svc_type }}"
+  selector:
+    app: core
+  ports:
+    - protocol: TCP
+      port: {{ .Values.core.env.core_svc_port }}
+      targetPort: {{ .Values.core.env.core_container_port }}

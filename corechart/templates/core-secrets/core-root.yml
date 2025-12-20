@@ -1,0 +1,9 @@
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: core-root-secret
+type: Opaque
+stringData:
+  email: "{{ .Values.core.env.core_root_user_email }}"
+  password: "{{ .Values.core.env.core_root_user_password }}"

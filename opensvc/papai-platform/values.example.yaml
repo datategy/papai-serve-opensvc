@@ -1,0 +1,37 @@
+metadata:
+  env: DEV
+  docker_data_dir: /srv/{svcpath}/docker
+paths:
+  data_root: /srv/{svcpath}/data
+images:
+  pause: ghcr.io/opensvc/pause:latest
+  postgres: postgres:17.3-bookworm
+  minio: minio/minio:RELEASE.2024-12-18T05-22-08Z
+  keycloak: quay.io/keycloak/keycloak:26.0.7
+  papai_core: datategy/papai-core:latest
+  papai_frontend: datategy/papai-frontend:latest
+  spark: bitnami/spark:3.5.3
+postgres:
+  user: papai
+  password: papai
+  db: papai
+minio:
+  root_user: minioadmin
+  root_password: minioadmin
+keycloak:
+  admin_user: admin
+  admin_password: admin
+ports:
+  keycloak:
+    container: 8080
+  papai_core:
+    container: 8080
+  papai_frontend:
+    container: 80
+netns:
+  bridge: docker0
+  ipaddr: ""
+  netmask: ""
+  gateway: ""
+
+

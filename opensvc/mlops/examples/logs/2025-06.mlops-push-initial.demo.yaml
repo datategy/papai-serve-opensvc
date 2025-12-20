@@ -1,0 +1,32 @@
+meta:
+  title: "Demo logs (synthetic) - MLOps push initial (edge OpenSVC)"
+  scenario_date: "2025-06"
+
+timeline:
+  - ts: "2025-06-04T10:22:11Z"
+    actor: "Edge operator"
+    event: "bootstrap.model_interface_config"
+    command: "bash opensvc/mlops/scripts/bootstrap_service_files.sh /srv/papai-deploy/demo-jun-2025/data"
+    output:
+      - "Wrote: /srv/papai-deploy/demo-jun-2025/data/model-interface/config.yaml"
+
+  - ts: "2025-06-04T10:22:20Z"
+    actor: "Edge operator"
+    event: "opensvc.deploy.edge"
+    command: "python3 opensvc/mlops/scripts/opensvc_yaml_to_json.py opensvc/mlops/templates/edge.netns.opensvc.yaml | om papai-deploy/demo-jun-2025 deploy --config=- --provision --local"
+    output:
+      - "edge-node.papai-deploy/demo-jun-2025  service target state set to provisioned"
+
+  - ts: "2025-06-04T10:22:55Z"
+    actor: "Edge operator"
+    event: "opensvc.status"
+    command: "om papai-deploy/demo-jun-2025 print status -r"
+    output:
+      - "demo-jun-2025                 up"
+      - "`- instances"
+      - "   `- edge-node               up         idle, started"
+      - "      |- container#2  ........ up         docker ...@datategy/model-interface-service:latest"
+      - "      |- container#3  ........ up         docker ...@datategy/papai-model-instance:latest (PORT=8000)"
+      - "      `- container#4  ........ up         docker ...@datategy/papai-model-instance:latest (PORT=8001)"
+
+

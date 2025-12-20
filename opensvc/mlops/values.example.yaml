@@ -1,0 +1,80 @@
+profile: edge
+metadata:
+  env: DEV
+  docker_data_dir: /srv/{svcpath}/docker
+paths:
+  data_root: /srv/{svcpath}/data
+components:
+  postgres: true
+  rabbitmq: false
+  minio: false
+  builder_service: false
+images:
+  pause: ghcr.io/opensvc/pause:latest
+  postgres: postgres:17.3-bookworm
+  rabbitmq: rabbitmq:3.13-management
+  minio: minio/minio:RELEASE.2024-12-18T05-22-08Z
+  model_interface: datategy/model-interface-service:latest
+  builder_service: datategy/mlops-builder-service:latest
+  model_instance: datategy/papai-model-instance:latest
+ports:
+  postgres:
+    host: 5432
+    container: 5432
+  rabbitmq_amqp:
+    host: 5672
+    container: 5672
+  rabbitmq_ui:
+    host: 15672
+    container: 15672
+  minio_api:
+    host: 9000
+    container: 9000
+  minio_console:
+    host: 9001
+    container: 9001
+  model_interface:
+    host: 2025
+    container: 2025
+  builder_service:
+    host: 2026
+    container: 2026
+postgres:
+  user: deployment-user
+  password: deployment-password
+  db: deployment
+minio:
+  root_user: minioadmin
+  root_password: minioadmin
+  buckets:
+    - papai-dev-default
+rabbitmq:
+  user: guest
+  password: guest
+model_interface:
+  config_mount_path: /app/config.yaml
+  config_host_path: /srv/{svcpath}/data/model-interface/config.yaml
+  api_keys:
+    - friendly_name: default_key
+      token: sk-1234567890abcdef
+      expiry_date: "2026-10-20T15:20:08Z"
+  endpoint_path: /predict
+builder_service:
+  uvicorn_port: 2026
+  env:
+    GENERAL_INSTANCE_URL: http://localhost:2026/
+    GENERAL_PRIVATE_API_URL: http://localhost:9999/
+model_instances:
+  - name: model1-v1
+    image: datategy/papai-model-instance:latest
+    container_port: 8000
+  - name: model1-v2
+    image: datategy/papai-model-instance:latest
+    container_port: 8001
+netns:
+  bridge: docker0
+  ipaddr: ""
+  netmask: ""
+  gateway: ""
+
+

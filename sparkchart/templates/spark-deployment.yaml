@@ -1,0 +1,178 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: spark
+  labels:
+    app: spark
+spec:
+  replicas: {{ .Values.spark.replicas }}
+  selector:
+    matchLabels:
+      app: spark
+  template:
+    metadata:
+      labels:
+        app: spark
+      annotations:
+        date: {{ now | date "2006-01-02T15:04:05" }}
+    spec:
+      {{- if $.Values.init_container.enabled }}
+      initContainers:
+        - name: init-container-spark-db
+          image: "{{ .Values.init_container.postgres.image.name }}:{{ .Values.init_container.postgres.image.version }}"
+          env:
+            - name: PGHOST
+              value: "{{ .Values.spark.db.spark_db_host }}"
+            - name: PGPORT
+              value: "{{ .Values.spark.db.spark_db_port }}"
+            - name: PGUSER
+              valueFrom:
+                secretKeyRef:
+                  name: spark-postgres-secret
+                  key: spark_db_username
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: spark-postgres-secret
+                  key: spark_db_password
+            - name: PGDATABASE
+              valueFrom:
+                secretKeyRef:
+                  name: spark-postgres-secret
+                  key: spark_db_name
+          command:
+            - /bin/sh
+            - -c
+            - |
+              while ! psql -c 'select 1' > /dev/null 2>&1; do
+                echo "waiting for database"
+                sleep 1
+              done
+              echo "database is ready!"
+        - name: init-container-spark-minio
+          image: "{{ .Values.init_container.minio_client.image.name }}:{{ .Values.init_container.minio_client.image.version }}"
+          env:
+            - name: MINIO_HOST
+              value: "http://{{ .Values.spark.minio.minio_ip }}:{{ .Values.spark.minio.minio_svc_port }}"
+            - name: MINIO_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: spark-minio-secret
+                  key: minio_access_key
+            - name: MINIO_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: spark-minio-secret
+                  key: minio_secret_key
+          command:
+            - /bin/sh
+            - -c
+            - |
+              mc alias set minio $MINIO_HOST $MINIO_ACCESS_KEY $MINIO_SECRET_KEY > /dev/null 2>&1
+              mc ping minio --exit > /dev/null 2>&1
+              echo "minio is ready!"
+      {{- end }}
+      containers:
+        - env:
+            - name: O2SS_APP_PORT
+              value: "{{ .Values.spark.env.spark_app_port }}"
+            - name: O2SS_SPARK_UI_PORT
+              value: "{{ .Values.spark.env.spark_ui_port }}"
+            - name: O2SS_BATCH_STMT_RUNBEAT
+              value: "{{ .Values.spark.env.spark_stmt_batch_runbeat }}"
+            - name: O2SS_BODY_REQ_CHUNK_SIZE
+              value: "{{ .Values.spark.env.spark_req_body_chunk_size }}"
+            - name: O2SS_BATCH_MAX
+              value: "{{ .Values.spark.env.spark_max_batches }}"
+            - name: O2SS_BATCH_HEARTBEAT
+              value: "{{ .Values.spark.env.spark_batch_heartbeat }}"
+            - name: O2SS_BATCH_ALIVE
+              value: "{{ .Values.spark.env.spark_batch_alive }}"
+            - name: O2SS_RAM
+              value: "{{ .Values.spark.env.spark_max_memory }}"
+            - name: JAVA_OPTS
+              value: "-XX:MaxRAMPercentage=75"
+            - name: O2C_IP
+              value: "{{ .Values.spark.core.core_svc_url }}"
+            - name: O2C_PORT
+              value: "{{ .Values.spark.core.core_svc_port }}"
+            - name: O2SS_DB_IP
+              value: "{{ .Values.spark.db.spark_db_host }}"
+            - name: O2SS_DB_PORT
+              value: "{{ .Values.spark.db.spark_db_port }}"
+            - name: O2SS_DB_DBNAME
+              value: "{{ .Values.spark.db.spark_db_name }}"
+            - name: O2SS_DB_SCHNAME
+              value: "{{ .Values.spark.db.spark_db_schema }}"
+            - name: O2FS_IP
+              value: "{{ .Values.spark.minio.minio_ip }}"
+            - name: O2FS_PORT
+              value: "{{ .Values.spark.minio.minio_svc_port }}"
+            # secrets
+            - name: O2SS_BEARER_TOK
+              valueFrom:
+                secretKeyRef:
+                  name: spark-core-secret
+                  key: core_token
+            - name: O2SS_DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: spark-postgres-secret
+                  key: spark_db_username
+            - name: O2SS_DB_PWD
+              valueFrom:
+                secretKeyRef:
+                  name: spark-postgres-secret
+                  key: spark_db_password
+            - name: O2FS_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: spark-minio-secret
+                  key: minio_access_key
+            - name: O2FS_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: spark-minio-secret
+                  key: minio_secret_key
+          image: "{{ .Values.spark.image.repository }}:{{ .Values.spark.image.tag }}"
+          name: spark
+          ports:
+          {{- if $.Values.spark.debug }}
+            - containerPort: {{ .Values.spark.env.spark_ui_port }}
+              name: spark-ui-port
+          {{- end }}
+            - containerPort: {{ .Values.spark.env.spark_app_port }}
+              name: spark-api-port
+          resources:
+            limits:
+              cpu: "{{ .Values.spark.resources.limits.cpu }}"
+              memory: "{{ .Values.spark.resources.limits.memory }}"
+            requests:
+              cpu: "{{ .Values.spark.resources.requests.cpu }}"
+              memory: "{{ .Values.spark.resources.requests.memory }}"
+          livenessProbe:
+            tcpSocket:
+              port: spark-api-port
+            initialDelaySeconds: {{ .Values.spark.livenessProbe.initialDelaySeconds }}
+            periodSeconds: {{ .Values.spark.livenessProbe.periodSeconds }}
+            timeoutSeconds: {{ .Values.spark.livenessProbe.timeoutSeconds }}
+            successThreshold: {{ .Values.spark.livenessProbe.successThreshold }}
+            failureThreshold: {{ .Values.spark.livenessProbe.failureThreshold }}
+          readinessProbe:
+            tcpSocket:
+              port: spark-api-port
+            initialDelaySeconds: {{ .Values.spark.readinessProbe.initialDelaySeconds }}
+            periodSeconds: {{ .Values.spark.readinessProbe.periodSeconds }}
+            timeoutSeconds: {{ .Values.spark.readinessProbe.timeoutSeconds }}
+            successThreshold: {{ .Values.spark.readinessProbe.successThreshold }}
+            failureThreshold: {{ .Values.spark.readinessProbe.failureThreshold }}
+      {{- if $.Values.tolerations.enabled }}
+      tolerations:
+        - key: "dedicated"
+          operator: "Equal"
+          value: "memory-optimized"
+          effect: "NoSchedule"
+      {{- end }}
+      imagePullSecrets:
+        - name: "{{ .Values.registry.credentials.name }}"

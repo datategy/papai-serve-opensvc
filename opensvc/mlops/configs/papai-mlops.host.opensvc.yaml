@@ -1,0 +1,69 @@
+DEFAULT:
+  docker_data_dir: "/srv/{svcpath}/docker"
+  env: "DEV"
+container#1:
+  image: "postgres:17.3-bookworm"
+  rm: true
+  run_args: "--net=host -e POSTGRES_DB=deployment -e POSTGRES_PASSWORD=deployment-password -e POSTGRES_USER=deployment-user -v /srv/{svcpath}/data/postgres:/var/lib/postgresql/data:rw"
+  type: "docker"
+container#2:
+  image: "rabbitmq:3.13-management"
+  rm: true
+  run_args: "--net=host -e RABBITMQ_DEFAULT_PASS=guest -e RABBITMQ_DEFAULT_USER=guest -v /srv/{svcpath}/data/rabbitmq:/var/lib/rabbitmq:rw"
+  type: "docker"
+container#3:
+  command: "server /data --console-address :9001"
+  image: "minio/minio:RELEASE.2024-12-18T05-22-08Z"
+  rm: true
+  run_args: "--net=host -e MINIO_ROOT_PASSWORD=minioadmin -e MINIO_ROOT_USER=minioadmin -v /srv/{svcpath}/data/minio:/data:rw"
+  type: "docker"
+container#4:
+  image: "datategy/mlops-builder-service:latest"
+  rm: true
+  run_args: "--net=host -e DATABASE_URL=postgresql://deployment-user:deployment-password@localhost:5432/deployment -e GENERAL_INSTANCE_URL=http://localhost:2026/ -e GENERAL_PRIVATE_API_URL=http://localhost:9999/ -e RABBITMQ_URL=amqp://guest:guest@localhost:5672/"
+  type: "docker"
+container#5:
+  image: "datategy/model-interface-service:latest"
+  rm: true
+  run_args: "--net=host -v /srv/{svcpath}/data/model-interface/config.yaml:/app/config.yaml:ro -e PAPAI_CONFIG_PATH=/app/config.yaml"
+  type: "docker"
+container#6:
+  image: "datategy/papai-model-instance:latest"
+  rm: true
+  run_args: "--net=host"
+  type: "docker"
+
+DEFAULT:
+  docker_data_dir: "/srv/{svcpath}/docker"
+  env: "DEV"
+container#1:
+  image: "postgres:17.3-bookworm"
+  rm: true
+  run_args: "--net=host -e POSTGRES_DB=deployment -e POSTGRES_PASSWORD=deployment-password -e POSTGRES_USER=deployment-user -v /srv/{svcpath}/data/postgres:/var/lib/postgresql/data:rw"
+  type: "docker"
+container#2:
+  image: "rabbitmq:3.13-management"
+  rm: true
+  run_args: "--net=host -e RABBITMQ_DEFAULT_PASS=guest -e RABBITMQ_DEFAULT_USER=guest -v /srv/{svcpath}/data/rabbitmq:/var/lib/rabbitmq:rw"
+  type: "docker"
+container#3:
+  command: "server /data --console-address :9001"
+  image: "minio/minio:RELEASE.2024-12-18T05-22-08Z"
+  rm: true
+  run_args: "--net=host -e MINIO_ROOT_PASSWORD=minioadmin -e MINIO_ROOT_USER=minioadmin -v /srv/{svcpath}/data/minio:/data:rw"
+  type: "docker"
+container#4:
+  image: "datategy/mlops-builder-service:latest"
+  rm: true
+  run_args: "--net=host -e DATABASE_URL=postgresql://deployment-user:deployment-password@localhost:5432/deployment -e GENERAL_INSTANCE_URL=http://localhost:2026/ -e GENERAL_PRIVATE_API_URL=http://localhost:9999/ -e RABBITMQ_URL=amqp://guest:guest@localhost:5672/"
+  type: "docker"
+container#5:
+  image: "datategy/model-interface-service:latest"
+  rm: true
+  run_args: "--net=host -v /srv/{svcpath}/data/model-interface/config.yaml:/app/config.yaml:ro -e PAPAI_CONFIG_PATH=/app/config.yaml"
+  type: "docker"
+container#6:
+  image: "datategy/papai-model-instance:latest"
+  rm: true
+  run_args: "--net=host"
+  type: "docker"

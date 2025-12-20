@@ -1,0 +1,76 @@
+---
+spark:
+  debug: false
+  env:
+    spark_svc_type: ClusterIP
+    spark_app_port: 8888
+    spark_ui_port: 4040
+    spark_stmt_batch_runbeat: "5"
+    spark_req_body_chunk_size: "1048576" # bytes
+    spark_max_batches: "10"
+    spark_batch_heartbeat: "30" # seconds
+    spark_batch_alive: "60" # seconds
+    spark_max_memory: 6g
+  core:
+    core_svc_url: localhost
+    core_svc_port: "8888"
+    core_token: foo
+  db:
+    spark_db_host: localhost
+    spark_db_port: "5432"
+    spark_db_name: sparkdb
+    spark_db_schema: public
+    spark_db_username: foo
+    spark_db_password: bar
+  minio:
+    minio_ip: localhost
+    minio_svc_port: 9080
+    minio_access_key: datategy
+    minio_secret_key: fake_password
+  namespace: spark
+  image:
+    repository: datategy/o2-spark-service
+    tag: dev-0.8.8
+  replicas: 3
+  minAvailable: 2
+  resources:
+    limits:
+      cpu: 4
+      memory: 4Gi
+    requests:
+      cpu: 2
+      memory: 2Gi
+  livenessProbe:
+    initialDelaySeconds: 30
+    periodSeconds: 30
+    timeoutSeconds: 5
+    successThreshold: 1
+    failureThreshold: 5
+  readinessProbe:
+    initialDelaySeconds: 30
+    periodSeconds: 30
+    timeoutSeconds: 5
+    successThreshold: 1
+    failureThreshold: 5
+  vsvc:
+    url_hostname: example.example.com
+    url_path: sparkui/
+istio:
+  namespace: istio-system
+  ingressgateway:
+    name: ingress-gateway
+registry:
+  credentials:
+    name: regcred
+tolerations:
+  enabled: false
+init_container:
+  enabled: true
+  postgres:
+    image:
+      name: postgres
+      version: 16
+  minio_client:
+    image:
+      name: minio/mc
+      version: RELEASE.2024-02-24T01-33-20Z

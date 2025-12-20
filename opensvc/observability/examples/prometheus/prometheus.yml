@@ -1,0 +1,22 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  # MLOps edge deployment (model-interface) - example
+  - job_name: "papai-model-interface"
+    metrics_path: "/metrics"
+    static_configs:
+      - targets:
+          - "10.0.0.42:2025"   # VIP or service IP for model-interface
+
+  # Pipeline services - example targets
+  - job_name: "papai-mlops-pipeline"
+    metrics_path: "/metrics"
+    static_configs:
+      - targets:
+          - "10.0.0.50:8020"   # ingestion
+          - "10.0.0.50:8010"   # embeddings
+          - "10.0.0.50:8030"   # rag/query
+
+

@@ -1,0 +1,21 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  annotations:
+    "helm.sh/hook": pre-install,pre-upgrade
+    "helm.sh/hook-weight": "-2"
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded,hook-failed
+  name: keycloakmigration
+data:
+  keycloak.json: |
+    {
+      "realm": "{{ .Values.keycloak.keycloak_realm_id }}",
+      "auth-server-url": "http://keycloak.{{ .Values.keycloak.namespace }}.svc.cluster.local:8080",
+      "ssl-required": "external",
+      "resource": "{{ .Values.keycloak.keycloak_realm_client_id }}",
+      "public-client": true,
+      "verify-token-audience": false,
+      "use-resource-role-mappings": true,
+      "confidential-port": 0
+    }

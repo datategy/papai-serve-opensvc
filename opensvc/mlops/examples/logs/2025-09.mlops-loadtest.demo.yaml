@@ -1,0 +1,44 @@
+meta:
+  title: "Demo logs (synthetic) - MLOps load test & scaling (edge OpenSVC)"
+  scenario_date: "2025-09"
+
+timeline:
+  - ts: "2025-09-18T13:05:00Z"
+    actor: "Edge operator"
+    event: "opensvc.status"
+    command: "om papai-deploy/loadtest-2025-09 print status -r"
+    output:
+      - "loadtest-2025-09              up"
+      - "`- instances"
+      - "   `- edge-node               up         idle, started"
+      - "      |- container#2  ........ up         docker ...@datategy/model-interface-service:latest"
+      - "      |- container#3  ........ up         docker ...@datategy/papai-model-instance:latest (PORT=8000)"
+      - "      `- container#4  ........ up         docker ...@datategy/papai-model-instance:latest (PORT=8001)"
+
+  - ts: "2025-09-18T13:05:10Z"
+    actor: "Load generator"
+    event: "predict.burst"
+    data:
+      rps: 120
+      duration_s: 60
+      endpoint: "/predict"
+      error_rate: "0.8%"
+      p95_ms: 210
+
+  - ts: "2025-09-18T13:06:20Z"
+    actor: "Edge operator"
+    event: "opensvc.docker.ps"
+    command: "om papai-deploy/loadtest-2025-09 docker ps"
+    output:
+      - "CONTAINER ID   IMAGE                                   STATUS          NAMES"
+      - "acccaE...      datategy/model-interface-service:latest  Up 3 minutes    ...container.2"
+      - "90aa12...      datategy/papai-model-instance:latest     Up 3 minutes    ...container.3"
+      - "a0bb34...      datategy/papai-model-instance:latest     Up 3 minutes    ...container.4"
+
+  - ts: "2025-09-18T13:06:35Z"
+    actor: "Edge operator"
+    event: "note"
+    data:
+      summary: "Scale pattern validated: multiple instances behind model-interface fan-out; logs and status checks used for diagnosis."
+
+

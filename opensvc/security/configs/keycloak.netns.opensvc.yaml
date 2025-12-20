@@ -1,0 +1,38 @@
+DEFAULT:
+  env: "DEV"
+  docker_data_dir: "/srv/{svcpath}/docker"
+
+# IAM - Keycloak on OpenSVC (netns)
+# Notes:
+# - This is a minimal, demo-friendly setup.
+# - For production: external DB, TLS, realm import, backups, secrets via collector.
+
+container#0:
+  type: "docker"
+  image: "ghcr.io/opensvc/pause:latest"
+  rm: true
+
+ip#0:
+  type: "netns"
+  mode: "ipvlan-l2"
+  netns: "container#0"
+  ipdev: "{env.bridge}"
+  ipname: "{env.ipaddr}"
+  netmask: "{env.netmask}"
+  gateway: "{env.gateway}"
+
+env:
+  bridge: "docker0"
+  ipaddr: ""
+  netmask: ""
+  gateway: ""
+
+container#1:
+  type: "docker"
+  image: "quay.io/keycloak/keycloak:26.0.7"
+  netns: "container#0"
+  rm: true
+  command: "start-dev"
+  run_args: "-e KEYCLOAK_ADMIN=admin -e KEYCLOAK_ADMIN_PASSWORD=admin"
+
+

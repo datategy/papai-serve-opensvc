@@ -1,0 +1,10 @@
+meta:
+  title: "Example request - RAG/LLM query"
+  endpoint: "POST http://<pipeline-vip>:8030/query"
+
+payload:
+  dataset: "demo-harry-potter"
+  query: "Who welcomed students to Hogwarts?"
+  top_k: 5
+
+

@@ -1,0 +1,85 @@
+---
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: core
+spec:
+  hosts:
+    - "{{ .Values.core.vsvc.url_hostname }}"
+  gateways:
+    - "{{ .Values.istio.namespace }}/{{ .Values.istio.ingressgateway.name }}"
+  http:
+    - match:
+        - uri:
+            prefix: "/swagger"
+        - uri:
+            prefix: "/api-docs"
+{{- if $.Values.core.debug }}
+      route:
+        - destination:
+            host: "core.{{ .Values.core.namespace }}.svc.cluster.local"
+            port:
+              number: {{ .Values.core.env.core_svc_port }}
+      corsPolicy:
+        allowMethods:
+          - GET
+{{- else }}
+      redirect:
+        uri: /
+{{- end }}
+    - match:
+        - uri:
+            prefix: "/{{ .Values.polars.vsvc_url_path }}/docs"
+{{- if $.Values.polars.debug }}
+      route:
+        - destination:
+            host: "{{ .Values.polars.svc_name }}.{{ .Values.polars.namespace }}.svc.cluster.local"
+            port:
+              number: {{ .Values.polars.svc_port }}
+      corsPolicy:
+        allowMethods:
+          - GET
+{{- else }}
+      redirect:
+        uri: /
+{{- end }}
+    - match:
+        - uri:
+            prefix: "/{{ .Values.polars.vsvc_url_path }}"
+      route:
+        - destination:
+            host: "{{ .Values.polars.svc_name }}.{{ .Values.polars.namespace }}.svc.cluster.local"
+            port:
+              number: {{ .Values.polars.svc_port }}
+      corsPolicy:
+        allowOrigin:
+          - "{{ .Values.frontend.url }}"
+        allowMethods:
+          - GET
+          - POST
+          - PUT
+          - DELETE
+          - OPTIONS
+        allowHeaders:
+          - "*"
+        maxAge: "24h"
+    - match:
+        - uri:
+            prefix: "/{{ .Values.core.vsvc.url_path }}"
+      route:
+        - destination:
+            host: "core.{{ .Values.core.namespace }}.svc.cluster.local"
+            port:
+              number: {{ .Values.core.env.core_svc_port }}
+      corsPolicy:
+        allowOrigin:
+          - "{{ .Values.frontend.url }}"
+        allowMethods:
+          - GET
+          - POST
+          - PUT
+          - DELETE
+          - OPTIONS
+        allowHeaders:
+          - "*"
+        maxAge: "24h"

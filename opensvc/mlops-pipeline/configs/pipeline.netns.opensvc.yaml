@@ -1,0 +1,79 @@
+DEFAULT:
+  env: "DEV"
+  docker_data_dir: "/srv/{svcpath}/docker"
+
+# MLOps pipeline (OpenSVC) - netns mode
+#
+# Purpose (Phase 1):
+# - Ingestion documents
+# - Extract embeddings
+# - Store/query in a vector database
+# - Optional RAG/LLM query service
+#
+# Notes:
+# - Images are placeholders; replace with your registry/tags.
+# - All containers share a netns held by container#0 (pause).
+
+container#0:
+  type: "docker"
+  image: "ghcr.io/opensvc/pause:latest"
+  rm: true
+
+ip#0:
+  type: "netns"
+  mode: "ipvlan-l2"
+  netns: "container#0"
+  ipdev: "{env.bridge}"
+  ipname: "{env.ipaddr}"
+  netmask: "{env.netmask}"
+  gateway: "{env.gateway}"
+
+env:
+  bridge: "docker0"
+  ipaddr: ""
+  netmask: ""
+  gateway: ""
+
+# --- Vector DB (example: Qdrant) ---
+container#1:
+  type: "docker"
+  image: "qdrant/qdrant:1.12.6"
+  netns: "container#0"
+  rm: true
+  run_args: "-e QDRANT__SERVICE__HTTP_PORT=6333 -v /srv/{svcpath}/data/qdrant:/qdrant/storage:rw"
+
+# --- Embeddings service (placeholder) ---
+# Expected responsibilities:
+# - /embed endpoint returning vectors
+# - can be backed by a local model or remote provider
+container#2:
+  type: "docker"
+  image: "datategy/papai-embeddings-service:latest"
+  netns: "container#0"
+  rm: true
+  run_args: "-e PORT=8010"
+
+# --- Ingestion service (placeholder) ---
+# Expected responsibilities:
+# - Accept documents (text, pdf, chunks)
+# - Call embeddings service
+# - Upsert vectors to Qdrant
+container#3:
+  type: "docker"
+  image: "datategy/papai-ingestion-service:latest"
+  netns: "container#0"
+  rm: true
+  run_args: "-e PORT=8020 -e EMBEDDINGS_URL=http://localhost:8010/embed -e VECTORDB_URL=http://localhost:6333"
+
+# --- RAG/LLM query service (placeholder) ---
+# Expected responsibilities:
+# - /query endpoint
+# - query vector db, build context, call LLM (optional), return answer
+container#4:
+  type: "docker"
+  image: "datategy/papai-rag-service:latest"
+  netns: "container#0"
+  rm: true
+  run_args: "-e PORT=8030 -e VECTORDB_URL=http://localhost:6333 -e EMBEDDINGS_URL=http://localhost:8010/embed"
+
+

@@ -1,0 +1,32 @@
+meta:
+  title: "Demo logs (synthetic) - MLOps stabilization (early October 2025)"
+  scenario_date: "2025-10"
+
+timeline:
+  - ts: "2025-10-03T08:15:00Z"
+    actor: "Edge operator"
+    event: "update.image"
+    data:
+      component: "model-interface"
+      from: "datategy/model-interface-service:latest"
+      to: "datategy/model-interface-service:2025.10.03"
+
+  - ts: "2025-10-03T08:15:10Z"
+    actor: "Edge operator"
+    event: "opensvc.deploy"
+    command: "python3 opensvc/mlops/render_mlops_service.py --mode netns --values opensvc/mlops/values.example.yaml --format yaml > /tmp/papai-mlops.netns.opensvc.yaml && python3 opensvc/mlops/scripts/opensvc_yaml_to_json.py /tmp/papai-mlops.netns.opensvc.yaml | om papai-deploy/stabilization-2025-10 deploy --config=- --provision --local"
+    output:
+      - "edge-node.papai-deploy/stabilization-2025-10  service target state set to provisioned"
+
+  - ts: "2025-10-03T08:15:35Z"
+    actor: "Edge operator"
+    event: "opensvc.status"
+    command: "om papai-deploy/stabilization-2025-10 print status -r"
+    output:
+      - "stabilization-2025-10        up"
+      - "`- instances"
+      - "   `- edge-node              up         idle, started"
+      - "      |- container#2 ........ up         docker ...@datategy/model-interface-service:2025.10.03"
+      - "      `- container#3 ........ up         docker ...@datategy/papai-model-instance:latest"
+
+

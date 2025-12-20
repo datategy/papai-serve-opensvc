@@ -1,0 +1,10 @@
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: core-postgres-secret
+type: Opaque
+stringData:
+  core_db_name: "{{ .Values.core.db.core_db_name }}"
+  core_db_username: "{{ .Values.core.db.core_db_user }}"
+  core_db_password: "{{ .Values.core.db.core_db_pwd }}"

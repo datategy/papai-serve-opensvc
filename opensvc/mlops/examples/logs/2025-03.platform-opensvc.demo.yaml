@@ -1,0 +1,36 @@
+meta:
+  title: "Demo logs (synthetic) - papAI platform on OpenSVC"
+  scenario_date: "2025-03"
+
+timeline:
+  - ts: "2025-03-12T09:10:02Z"
+    actor: "Operator"
+    event: "opensvc.deploy.platform"
+    command: "python3 opensvc/papai-platform/render_papai_platform.py --mode netns --values opensvc/papai-platform/values.example.yaml --format yaml > /tmp/papai-platform.opensvc.yaml"
+    output:
+      - "Rendered /tmp/papai-platform.opensvc.yaml"
+
+  - ts: "2025-03-12T09:10:03Z"
+    actor: "Operator"
+    event: "opensvc.deploy.platform"
+    command: "python3 opensvc/mlops/scripts/opensvc_yaml_to_json.py /tmp/papai-platform.opensvc.yaml | om papai-dev/platform deploy --config=- --provision --local"
+    output:
+      - "edge-node.papai-dev/platform  service target state set to provisioned"
+      - "edge-node.papai-dev/platform  provisioning started (async)"
+
+  - ts: "2025-03-12T09:10:25Z"
+    actor: "Operator"
+    event: "opensvc.status"
+    command: "om papai-dev/platform print status -r"
+    output:
+      - "platform                         up"
+      - "`- instances"
+      - "   `- edge-node                   up         idle, started"
+      - "      |- ip#0            ........ up         netns ipvlan-l2 10.0.0.21/24 eth0@container#0"
+      - "      |- container#1     ........ up         docker ...@postgres:17.3-bookworm"
+      - "      |- container#2     ........ up         docker ...@minio/minio:RELEASE.2024-12-18T05-22-08Z"
+      - "      |- container#3     ........ up         docker ...@quay.io/keycloak/keycloak:26.0.7"
+      - "      |- container#4     ........ up         docker ...@datategy/papai-core:latest"
+      - "      `- container#5     ........ up         docker ...@datategy/papai-frontend:latest"
+
+

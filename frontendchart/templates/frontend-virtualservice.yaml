@@ -1,0 +1,30 @@
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: frontend
+spec:
+  hosts:
+    - "{{ .Values.frontend.virtualServiceHostname }}"
+  gateways:
+    - "{{ .Values.istio.namespace }}/{{ .Values.istio.ingressgateway.name }}"
+  http:
+    - match:
+        - uri:
+            prefix: /
+      route:
+        - destination:
+            host: "frontend.{{ .Values.frontend.namespace }}.svc.cluster.local"
+            port:
+              number: {{ .Values.frontend.service.port | int }}
+      corsPolicy:
+        allowOrigin:
+          - "*"
+        allowMethods:
+          - GET
+          - POST
+          - PUT
+          - DELETE
+          - OPTIONS
+        allowHeaders:
+          - "*"
+        maxAge: "24h"

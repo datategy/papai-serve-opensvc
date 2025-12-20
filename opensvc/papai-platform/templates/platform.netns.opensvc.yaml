@@ -1,0 +1,60 @@
+DEFAULT:
+  docker_data_dir: "/srv/{svcpath}/docker"
+  env: "DEV"
+container#0:
+  image: "ghcr.io/opensvc/pause:latest"
+  rm: true
+  type: "docker"
+env:
+  bridge: "docker0"
+  gateway: ""
+  ipaddr: ""
+  netmask: ""
+ip#0:
+  gateway: "{env.gateway}"
+  ipdev: "{env.bridge}"
+  ipname: "{env.ipaddr}"
+  mode: "ipvlan-l2"
+  netmask: "{env.netmask}"
+  netns: "container#0"
+  type: "netns"
+container#1:
+  image: "postgres:17.3-bookworm"
+  netns: "container#0"
+  rm: true
+  run_args: "-e POSTGRES_DB=papai -e POSTGRES_PASSWORD=papai -e POSTGRES_USER=papai -v /srv/{svcpath}/data/postgres:/var/lib/postgresql/data:rw"
+  type: "docker"
+container#2:
+  command: "server /data --console-address :9001"
+  image: "minio/minio:RELEASE.2024-12-18T05-22-08Z"
+  netns: "container#0"
+  rm: true
+  run_args: "-e MINIO_ROOT_PASSWORD=minioadmin -e MINIO_ROOT_USER=minioadmin -v /srv/{svcpath}/data/minio:/data:rw"
+  type: "docker"
+container#3:
+  command: "start-dev"
+  image: "quay.io/keycloak/keycloak:26.0.7"
+  netns: "container#0"
+  rm: true
+  run_args: "-e KEYCLOAK_ADMIN=admin -e KEYCLOAK_ADMIN_PASSWORD=admin"
+  type: "docker"
+container#4:
+  image: "datategy/papai-core:latest"
+  netns: "container#0"
+  rm: true
+  run_args: ""
+  type: "docker"
+container#5:
+  image: "datategy/papai-frontend:latest"
+  netns: "container#0"
+  rm: true
+  run_args: ""
+  type: "docker"
+container#6:
+  image: "bitnami/spark:3.5.3"
+  netns: "container#0"
+  rm: true
+  run_args: ""
+  type: "docker"
+
+

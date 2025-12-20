@@ -1,0 +1,147 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: core-migration-{{ .Values.migration.image.tag | replace "." "-"}}
+  labels:
+    app: core-migration
+  annotations:
+    "helm.sh/hook": pre-install,pre-upgrade
+    "helm.sh/hook-weight": "0"
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded,hook-failed
+spec:
+  backoffLimit: {{ .Values.migration.backoff_limit }}
+  template:
+    metadata:
+      labels:
+        app: core-migration
+      annotations:
+        version: "{{ .Values.migration.image.tag }}"
+    spec:
+      containers:
+        - name: core-migration
+          image: "{{ .Values.migration.image.registry }}/{{ .Values.migration.image.name }}:{{ .Values.migration.image.tag }}"
+          imagePullPolicy: "{{ .Values.migration.image.pull_policy }}"
+          env:
+            - name: CORE_SECURITY_DISABLE_SSL_CHECKS
+              value: "{{ .Values.core.env.core_security_disable_ssl_checks }}"
+            - name: CORE_ENABLED_FEATURES
+              value: "{{ .Values.core.env.core_enabled_features }}"
+            - name: POSTGRESQL_URL
+              value: "{{ .Values.core.db.core_db_url }}"
+            - name: MINIO_ENDPOINT
+              value: "{{ .Values.minio.minio_endpoint }}"
+            - name: MINIO_DEFAULT_WORKSPACE_BUCKET
+              value: "{{ .Values.minio.minio_default_workspace_bucket }}"
+            - name: MINIO_CORE_BUCKET
+              value: "{{ .Values.minio.minio_core_bucket }}"
+            - name: MINIO_SPARK_BUCKET
+              value: "{{ .Values.minio.minio_spark_bucket }}"
+            - name: MINIO_JOB_LIB_BUCKET
+              value: "{{ .Values.minio.minio_job_lib_bucket }}"
+            - name: MINIO_REPORTS_BUCKET
+              value: "{{ .Values.minio.minio_reports_bucket }}"
+            - name: MINIO_MODULES_BUCKET
+              value: "{{ .Values.minio.minio_modules_bucket }}"
+            - name: MINIO_MLOPS_BUCKET
+              value: "{{ .Values.minio.minio_mlops_bucket }}"
+            - name: MINIO_ENVS_BUCKET
+              value: "{{ .Values.minio.minio_envs_bucket }}"
+            - name: MINIO_TEMPORARY_BUCKET
+              value: "{{ .Values.minio.minio_temporary_bucket }}"
+            - name: MINIO_CONNECTIONS_BUCKET
+              value: "{{ .Values.minio.minio_connections_bucket }}"
+            - name: KEYCLOAK_CONFIG_PATH
+              value: "{{ .Values.keycloak.keycloak_config_path }}"
+            - name: KEYCLOAK_SERVER_URL
+              value: "{{ .Values.keycloak.keycloak_server_url }}"
+            - name: KEYCLOAK_REALM_ID
+              value: "{{ .Values.keycloak.keycloak_realm_id }}"
+            - name: KEYCLOAK_REALM_CLIENT_ID
+              value: "{{ .Values.keycloak.keycloak_realm_client_id }}"
+            - name: KEYCLOAK_REDIRECT_URL
+              value: "{{ .Values.keycloak.keycloak_redirect_url }}"
+            - name: STRIPE_PLAN_PROD_ID
+              value: "{{ .Values.core.env.stripe_plan_prod_id }}"
+            - name: STRIPE_CREDITS_PROD_ID
+              value: "{{ .Values.core.env.stripe_credits_prod_id }}"
+            # secrets
+            - name: CORE_ROOT_USER_EMAIL
+              valueFrom:
+                secretKeyRef:
+                  name: core-migration-secret
+                  key: core_root_email
+            - name: CORE_ROOT_USER_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: core-migration-secret
+                  key: core_root_password
+            - name: POSTGRESQL_USER
+              valueFrom:
+                secretKeyRef:
+                  name: core-migration-secret
+                  key: core_db_username
+            - name: POSTGRESQL_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: core-migration-secret
+                  key: core_db_password
+            - name: MINIO_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: core-migration-secret
+                  key: minio_access_key
+            - name: MINIO_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: core-migration-secret
+                  key: minio_secret_key
+            - name: KEYCLOAK_RESOURCE_SERVER_ID
+              valueFrom:
+                secretKeyRef:
+                  name: core-migration-secret
+                  key: kc_resource_server_id
+            - name: KEYCLOAK_RESOURCE_SERVER_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: core-migration-secret
+                  key: kc_resource_server_secret
+            - name: KEYCLOAK_REALM_MANAGER
+              valueFrom:
+                secretKeyRef:
+                  name: core-migration-secret
+                  key: kc_realm_manager_username
+            - name: KEYCLOAK_REALM_MANAGER_PWD
+              valueFrom:
+                secretKeyRef:
+                  name: core-migration-secret
+                  key: kc_realm_manager_password
+            {{- if $.Values.core.env.core_stripe_enabled }}
+            - name: STRIPE_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: core-migration-secret
+                  key: stripe_token
+            - name: STRIPE_WEBHOOK_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: core-migration-secret
+                  key: stripe_webhook_key
+            {{- end }}
+          volumeMounts:
+            - mountPath: "{{ .Values.keycloak.keycloak_config_path }}"
+              name: keycloakjson
+              subPath: keycloak.json
+          resources:
+            limits:
+              cpu: "{{ .Values.migration.resources.limits.cpu }}"
+              memory: "{{ .Values.migration.resources.limits.memory }}"
+            requests:
+              cpu: "{{ .Values.migration.resources.requests.cpu }}"
+              memory: "{{ .Values.migration.resources.requests.memory }}"
+      volumes:
+        - configMap:
+            name: keycloakmigration
+          name: keycloakjson
+      imagePullSecrets:
+        - name: "{{ .Values.registry.credentials.name }}"
+      restartPolicy: "{{ .Values.migration.restart_policy }}"

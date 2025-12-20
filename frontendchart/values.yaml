@@ -1,0 +1,33 @@
+---
+frontend:
+  namespace: frontend
+  image:
+    repository: datategy/o2_frontend
+    tag: dev-env-0.4.40
+  replicas: 2
+  minAvailable: 1
+  service:
+    type: ClusterIP
+    port: 4200
+  container:
+    port: 4200
+  virtualServiceHostname: example.example.com
+core:
+  version: 1.0.0
+resources:
+  limits:
+    cpu: 500m
+    memory: 900Mi
+  requests:
+    cpu: 250m
+    memory: 500Mi
+istio:
+  namespace: istio-system
+  ingressgateway:
+    name: ingress-gateway
+core_api_url: http://example.example.com
+production: "true"
+saas_mode: "true"
+registry:
+  credentials:
+    name: regcred

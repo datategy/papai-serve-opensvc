@@ -1,0 +1,15 @@
+meta:
+  title: "Example request - ingestion"
+  endpoint: "POST http://<pipeline-vip>:8020/ingest"
+
+payload:
+  dataset: "demo-harry-potter"
+  documents:
+    - id: "doc-001"
+      type: "text"
+      content: "Professor Dumbledore welcomed students to Hogwarts."
+    - id: "doc-002"
+      type: "text"
+      content: "Harry Potter is a wizard."
+
+

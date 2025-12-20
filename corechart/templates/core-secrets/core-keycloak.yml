@@ -1,0 +1,11 @@
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: core-keycloak-secret
+type: Opaque
+stringData:
+  kc_realm_manager_username: "{{ .Values.keycloak.keycloak_realm_manager_username }}"
+  kc_realm_manager_password: "{{ .Values.keycloak.keycloak_realm_manager_password }}"
+  kc_resource_server_id: "{{ .Values.keycloak.keycloak_resource_server_id }}"
+  kc_resource_server_secret: "{{ .Values.keycloak.keycloak_resource_server_secret }}"

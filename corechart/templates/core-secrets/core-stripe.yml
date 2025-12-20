@@ -1,0 +1,11 @@
+---
+{{- if $.Values.core.env.core_stripe_enabled }}
+apiVersion: v1
+kind: Secret
+metadata:
+  name: core-stripe-secret
+type: Opaque
+stringData:
+  token: "{{ .Values.core.env.stripe_secret_key }}"
+  webhook_key: "{{ .Values.core.env.core_stripe_webhook_key }}"
+{{- end }}

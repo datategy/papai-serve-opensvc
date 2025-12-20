@@ -1,0 +1,85 @@
+meta:
+  title: "Demo logs - model-interface (container)"
+  note: "Synthetic logs illustrating API key validation, fan-out to model instances, and DB writes."
+
+logs:
+  - ts: "2025-12-19T14:40:33Z"
+    level: "INFO"
+    msg: "Starting FastAPI listener"
+    fields:
+      host: "0.0.0.0"
+      port: 2025
+      config_path: "/app/config.yaml"
+
+  - ts: "2025-12-19T14:40:36Z"
+    level: "INFO"
+    msg: "Loaded configuration"
+    fields:
+      models_count: 2
+      aggregation: "polling"
+      storage_backend: "database"
+
+  - ts: "2025-12-19T14:41:10Z"
+    level: "INFO"
+    msg: "Request received"
+    fields:
+      method: "POST"
+      path: "/predict"
+      request_id: "req_01JFM7Z0G3P2JQ2V5M0F"
+
+  - ts: "2025-12-19T14:41:10Z"
+    level: "INFO"
+    msg: "API key authenticated"
+    fields:
+      key_name: "default_key"
+      expires_at: "2026-10-20T15:20:08Z"
+
+  - ts: "2025-12-19T14:41:10Z"
+    level: "INFO"
+    msg: "Fan-out to models"
+    fields:
+      targets:
+        - "http://localhost:8000/predict"
+        - "http://localhost:8001/predict"
+      timeout_s: 2
+      retry_attempts: 3
+
+  - ts: "2025-12-19T14:41:10Z"
+    level: "INFO"
+    msg: "Model response"
+    fields:
+      target: "http://localhost:8000/predict"
+      status_code: 200
+      latency_ms: 38
+
+  - ts: "2025-12-19T14:41:10Z"
+    level: "INFO"
+    msg: "Model response"
+    fields:
+      target: "http://localhost:8001/predict"
+      status_code: 200
+      latency_ms: 44
+
+  - ts: "2025-12-19T14:41:10Z"
+    level: "INFO"
+    msg: "Aggregation completed"
+    fields:
+      strategy: "polling"
+      selected_models: ["model1-v1", "model1-v2"]
+
+  - ts: "2025-12-19T14:41:10Z"
+    level: "INFO"
+    msg: "Persisted prediction + metadata"
+    fields:
+      sample_id: "b62_4Xr2..."
+      db_table: "predictions"
+
+  - ts: "2025-12-19T14:41:10Z"
+    level: "INFO"
+    msg: "Response sent"
+    fields:
+      status_code: 200
+      latency_ms: 92
+      request_id: "req_01JFM7Z0G3P2JQ2V5M0F"
+
+

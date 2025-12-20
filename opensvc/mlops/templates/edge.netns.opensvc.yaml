@@ -1,0 +1,64 @@
+DEFAULT:
+  env: "DEV"
+  docker_data_dir: "/srv/{svcpath}/docker"
+
+# Edge inference deployment (OpenSVC):
+# - model-interface + model-instances are on OpenSVC
+# - papAI core can be on K8s or OpenSVC (not part of this service)
+#
+# Network:
+# - shared netns held by pause container
+# - optional VIP via ip#0 (fill env.*)
+
+container#0:
+  type: "docker"
+  image: "ghcr.io/opensvc/pause:latest"
+  rm: true
+
+ip#0:
+  type: "netns"
+  mode: "ipvlan-l2"
+  netns: "container#0"
+  ipdev: "{env.bridge}"
+  ipname: "{env.ipaddr}"
+  netmask: "{env.netmask}"
+  gateway: "{env.gateway}"
+
+env:
+  bridge: "docker0"
+  ipaddr: ""
+  netmask: ""
+  gateway: ""
+
+# --- Postgres (predictions/feedback) ---
+container#1:
+  type: "docker"
+  image: "postgres:17.3-bookworm"
+  netns: "container#0"
+  rm: true
+  run_args: "-e POSTGRES_USER=deployment-user -e POSTGRES_PASSWORD=deployment-password -e POSTGRES_DB=deployment -v /srv/{svcpath}/data/postgres:/var/lib/postgresql/data:rw"
+
+# --- model-interface (predict endpoint + API keys) ---
+container#2:
+  type: "docker"
+  image: "datategy/model-interface-service:latest"
+  netns: "container#0"
+  rm: true
+  run_args: "-v /srv/{svcpath}/data/model-interface/config.yaml:/app/config.yaml:ro -e PAPAI_CONFIG_PATH=/app/config.yaml"
+
+# --- model instances pool (versions) ---
+container#3:
+  type: "docker"
+  image: "datategy/papai-model-instance:latest"
+  netns: "container#0"
+  rm: true
+  run_args: "-e PORT=8000"
+
+container#4:
+  type: "docker"
+  image: "datategy/papai-model-instance:latest"
+  netns: "container#0"
+  rm: true
+  run_args: "-e PORT=8001"
+
+
