@@ -1,0 +1,23 @@
+{{- if $.Values.spark.debug }}
+---
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: spark
+spec:
+  hosts:
+    - "{{ .Values.spark.vsvc.url_hostname }}"
+  gateways:
+    - "{{ .Values.istio.namespace }}/{{ .Values.istio.ingressgateway.name }}"
+  http:
+    - match:
+        - uri:
+            prefix: "/{{ .Values.spark.vsvc.url_path }}"
+      rewrite:
+        uri: "/"
+      route:
+        - destination:
+            host: "spark.{{ .Values.spark.namespace }}.svc.cluster.local"
+            port:
+              number: {{ .Values.spark.env.spark_ui_port }}
+{{- end }}

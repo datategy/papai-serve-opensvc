@@ -1,0 +1,72 @@
+DEFAULT:
+  env: "DEV"
+  docker_data_dir: "/srv/{svcpath}/docker"
+
+# Full MLOps stack (OpenSVC):
+# - builder-service + broker + artefacts store included
+# - useful for “single box demo” on OpenSVC
+
+container#0:
+  type: "docker"
+  image: "ghcr.io/opensvc/pause:latest"
+  rm: true
+
+ip#0:
+  type: "netns"
+  mode: "ipvlan-l2"
+  netns: "container#0"
+  ipdev: "{env.bridge}"
+  ipname: "{env.ipaddr}"
+  netmask: "{env.netmask}"
+  gateway: "{env.gateway}"
+
+env:
+  bridge: "docker0"
+  ipaddr: ""
+  netmask: ""
+  gateway: ""
+
+container#1:
+  type: "docker"
+  image: "postgres:17.3-bookworm"
+  netns: "container#0"
+  rm: true
+  run_args: "-e POSTGRES_USER=deployment-user -e POSTGRES_PASSWORD=deployment-password -e POSTGRES_DB=deployment -v /srv/{svcpath}/data/postgres:/var/lib/postgresql/data:rw"
+
+container#2:
+  type: "docker"
+  image: "rabbitmq:3.13-management"
+  netns: "container#0"
+  rm: true
+  run_args: "-e RABBITMQ_DEFAULT_USER=guest -e RABBITMQ_DEFAULT_PASS=guest -v /srv/{svcpath}/data/rabbitmq:/var/lib/rabbitmq:rw"
+
+container#3:
+  type: "docker"
+  image: "minio/minio:RELEASE.2024-12-18T05-22-08Z"
+  netns: "container#0"
+  rm: true
+  command: "server /data --console-address :9001"
+  run_args: "-e MINIO_ROOT_USER=minioadmin -e MINIO_ROOT_PASSWORD=minioadmin -v /srv/{svcpath}/data/minio:/data:rw"
+
+container#4:
+  type: "docker"
+  image: "datategy/mlops-builder-service:latest"
+  netns: "container#0"
+  rm: true
+  run_args: "-e DATABASE_URL=postgresql://deployment-user:deployment-password@localhost:5432/deployment -e RABBITMQ_URL=amqp://guest:guest@localhost:5672/"
+
+container#5:
+  type: "docker"
+  image: "datategy/model-interface-service:latest"
+  netns: "container#0"
+  rm: true
+  run_args: "-v /srv/{svcpath}/data/model-interface/config.yaml:/app/config.yaml:ro -e PAPAI_CONFIG_PATH=/app/config.yaml"
+
+container#6:
+  type: "docker"
+  image: "datategy/papai-model-instance:latest"
+  netns: "container#0"
+  rm: true
+  run_args: "-e PORT=8000"
+
+

@@ -1,0 +1,45 @@
+DEFAULT:
+  env: "DEV"
+  docker_data_dir: "/srv/{svcpath}/docker"
+
+# TLS proxy (nginx) on OpenSVC (netns)
+#
+# Goal (Phase 3):
+# - terminate TLS
+# - forward /predict to model-interface (inside same netns or reachable via IP)
+#
+# Required files on node:
+# - /srv/{svcpath}/data/nginx/nginx.conf
+# - /srv/{svcpath}/data/nginx/tls/tls.crt
+# - /srv/{svcpath}/data/nginx/tls/tls.key
+
+container#0:
+  type: "docker"
+  image: "ghcr.io/opensvc/pause:latest"
+  rm: true
+
+ip#0:
+  type: "netns"
+  mode: "ipvlan-l2"
+  netns: "container#0"
+  ipdev: "{env.bridge}"
+  ipname: "{env.ipaddr}"
+  netmask: "{env.netmask}"
+  gateway: "{env.gateway}"
+
+env:
+  bridge: "docker0"
+  ipaddr: ""
+  netmask: ""
+  gateway: ""
+
+container#1:
+  type: "docker"
+  image: "nginx:1.27-alpine"
+  netns: "container#0"
+  rm: true
+  run_args: >-
+    -v /srv/{svcpath}/data/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    -v /srv/{svcpath}/data/nginx/tls:/etc/nginx/tls:ro
+
+

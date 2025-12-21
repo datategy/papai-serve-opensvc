@@ -1,0 +1,346 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: core
+  labels:
+    app: core
+spec:
+  replicas: {{ .Values.core.replicas }}
+  selector:
+    matchLabels:
+      app: core
+  template:
+    metadata:
+      labels:
+        app: core
+      annotations:
+        date: {{ now | date "2006-01-02T15:04:05" }}
+    spec:
+      {{- if $.Values.init_container.enabled }}
+      initContainers:
+        - name: init-container-core-db
+          image: "{{ .Values.init_container.postgres.image.name }}:{{ .Values.init_container.postgres.image.version }}"
+          env:
+            - name: PGHOST
+              value: "{{ .Values.core.db.core_db_host }}"
+            - name: PGPORT
+              value: "{{ .Values.core.db.core_db_port }}"
+            - name: PGUSER
+              valueFrom:
+                secretKeyRef:
+                  name: core-postgres-secret
+                  key: core_db_username
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: core-postgres-secret
+                  key: core_db_password
+            - name: PGDATABASE
+              valueFrom:
+                secretKeyRef:
+                  name: core-postgres-secret
+                  key: core_db_name
+          command:
+            - /bin/sh
+            - -c
+            - |
+              while ! psql -c 'select 1' > /dev/null 2>&1; do
+                echo "waiting for database"
+                sleep 1
+              done
+              echo "database is ready!"
+        - name: init-container-core-minio
+          image: "{{ .Values.init_container.minio_client.image.name }}:{{ .Values.init_container.minio_client.image.version }}"
+          env:
+            - name: MINIO_HOST
+              value: "{{ .Values.minio.minio_endpoint }}"
+            - name: MINIO_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: core-minio-secret
+                  key: minio_access_key
+            - name: MINIO_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: core-minio-secret
+                  key: minio_secret_key
+          command:
+            - /bin/sh
+            - -c
+            - |
+              mc alias set minio $MINIO_HOST $MINIO_ACCESS_KEY $MINIO_SECRET_KEY > /dev/null 2>&1
+              mc ping minio --exit > /dev/null 2>&1
+              mc mb minio/{{ .Values.minio.minio_default_workspace_bucket }} --ignore-existing
+              mc mb minio/{{ .Values.minio.minio_core_bucket }} --ignore-existing
+              echo "minio is ready!"
+      {{- end }}
+      containers:
+        - env:
+            - name: CORE_UPLOAD_SIZE_LIMIT
+              value: "{{ .Values.core.env.core_upload_size_limit }}"
+            - name: CORE_SAMPLE_SIZE_LIMIT
+              value: "{{ .Values.core.env.core_sample_size_limit }}"
+            - name: CORE_STATS_SIZE_LIMIT
+              value: "{{ .Values.core.env.core_stats_size_limit }}"
+            - name: READ_ONLY_SHARED_CONNECTIONS
+              value: "{{ .Values.core.env.core_read_only_shared_connections }}"
+            - name: CORE_CRON_LIGHTWEIGHT
+              value: "{{ .Values.core.env.core_cron_lightweight }}"
+            - name: PYTHON_MAX_PARALLEL_EXPERIMENTS
+              value: "{{ .Values.core.env.python_max_parallel_experiments }}"
+            - name: PYTHON_OP_CREDIT_COST
+              value: "{{ .Values.core.env.python_op_credit_cost }}"
+            - name: CORE_ENABLED_FEATURES
+              value: "{{ .Values.core.env.core_enabled_features }}"
+            - name: CORE_FILE_PREVIEW_LINES
+              value: "{{ .Values.core.env.core_file_preview_lines }}"
+            - name: CORE_FILE_PREVIEW_IMAGE_WIDTH
+              value: "{{ .Values.core.env.core_file_preview_image_width }}"
+            - name: CORE_FILE_PREVIEW_IMAGE_HEIGHT
+              value: "{{ .Values.core.env.core_file_preview_image_height }}"
+            - name: CORE_FILE_PREVIEW_MAX_EXCEL_SIZE
+              value: "{{ .Values.core.env.core_file_preview_max_excel_size }}"
+            - name: CORE_SECURITY_DISABLE_SSL_CHECKS
+              value: "{{ .Values.core.env.core_security_disable_ssl_checks }}"
+            - name: STRIPE_PLAN_PROD_ID
+              value: "{{ .Values.core.env.stripe_plan_prod_id }}"
+            - name: STRIPE_CREDITS_PROD_ID
+              value: "{{ .Values.core.env.stripe_credits_prod_id }}"
+            - name: POSTGRESQL_URL
+              value: "{{ .Values.core.db.core_db_url }}"
+            - name: CONNECTION_POOL_NUM_THREADS
+              value: "{{ .Values.core.db.connection_pool_threads }}"
+            - name: CONNECTION_POOL_QUEUE_SIZE
+              value: "{{ .Values.core.db.connection_pool_queue_size }}"
+            - name: FLYWAY_BASELINE_ON_MIGRATION
+              value: "{{ .Values.core.db.flyway_baseline_on_migration }}"
+            - name: IOTDB_HOST
+              value: "{{ .Values.core.iotdb.iotdb_host }}"
+            - name: IOTDB_PORT
+              value: "{{ .Values.core.iotdb.iotdb_port }}"
+            - name: IOTDB_TIMEOUT
+              value: "{{ .Values.core.iotdb.iotdb_timeout }}"
+            - name: MINIO_ENDPOINT
+              value: "{{ .Values.minio.minio_endpoint }}"
+            - name: MINIO_DEFAULT_WORKSPACE_BUCKET
+              value: "{{ .Values.minio.minio_default_workspace_bucket }}"
+            - name: MINIO_CORE_BUCKET
+              value: "{{ .Values.minio.minio_core_bucket }}"
+            - name: MINIO_SPARK_BUCKET
+              value: "{{ .Values.minio.minio_spark_bucket }}"
+            - name: MINIO_JOB_LIB_BUCKET
+              value: "{{ .Values.minio.minio_job_lib_bucket }}"
+            - name: MINIO_REPORTS_BUCKET
+              value: "{{ .Values.minio.minio_reports_bucket }}"
+            - name: MINIO_MODULES_BUCKET
+              value: "{{ .Values.minio.minio_modules_bucket }}"
+            - name: MINIO_MLOPS_BUCKET
+              value: "{{ .Values.minio.minio_mlops_bucket }}"
+            - name: MINIO_ENVS_BUCKET
+              value: "{{ .Values.minio.minio_envs_bucket }}"
+            - name: MINIO_TEMPORARY_BUCKET
+              value: "{{ .Values.minio.minio_temporary_bucket }}"
+            - name: MINIO_CONNECTIONS_BUCKET
+              value: "{{ .Values.minio.minio_connections_bucket }}"
+            - name: KEYCLOAK_CONFIG_PATH
+              value: "{{ .Values.keycloak.keycloak_config_path }}"
+            - name: KEYCLOAK_SERVER_URL
+              value: "{{ .Values.keycloak.keycloak_server_url }}"
+            - name: KEYCLOAK_REALM_ID
+              value: "{{ .Values.keycloak.keycloak_realm_id }}"
+            - name: KEYCLOAK_REALM_CLIENT_ID
+              value: "{{ .Values.keycloak.keycloak_realm_client_id }}"
+            - name: KEYCLOAK_REDIRECT_URL
+              value: "{{ .Values.keycloak.keycloak_redirect_url }}"
+            - name: SMTP_HOST
+              value: "{{ .Values.smtp.smtp_host }}"
+            - name: SMTP_PORT
+              value: "{{ .Values.smtp.smtp_port }}"
+            - name: SMTP_START_TLS
+              value: "{{ .Values.smtp.smtp_start_tls }}"
+            - name: SMTP_USE_SSL
+              value: "{{ .Values.smtp.smtp_use_ssl }}"
+            - name: PYTHON_BACKEND_URL
+              value: "{{ .Values.core.env.python_backend_url }}"
+            - name: MLOPS_INGRESS_URL_PREFIX
+              value: "{{ .Values.core.env.mlops_ingress_url_prefix }}"
+            - name: MLOPS_DEFAULT_NAMESPACE
+              value: "{{ .Values.core.env.mlops_default_namespace }}"
+            - name: SPARK_BACKEND_URL
+              value: "{{ .Values.spark.spark_backend_url }}"
+            - name: SPARK_STATEMENT_POLL_INTERVAL
+              value: "{{ .Values.spark.spark_statement_poll_interval }}"
+            - name: SPARK_CREDIT_COST_IMPORT
+              value: "{{ .Values.spark.spark_credit_cost_import }}"
+            - name: SPARK_CREDIT_COST_EXPORT
+              value: "{{ .Values.spark.spark_credit_cost_export }}"
+            - name: SPARK_CREDIT_COST_SAMPLE
+              value: "{{ .Values.spark.spark_credit_cost_sample }}"
+            - name: SPARK_CREDIT_COST_STATS
+              value: "{{ .Values.spark.spark_credit_cost_stats }}"
+            - name: SPARK_CREDIT_COST_OPERATION
+              value: "{{ .Values.spark.spark_credit_cost_operation }}"
+            - name: SPARK_CREDIT_COST_MEANING
+              value: "{{ .Values.spark.spark_credit_cost_meaning }}"
+            - name: JAVA_OPTS
+              value: "-XX:MaxRAMPercentage=75"
+            - name: VAULT_ADDRESS
+              value: "{{ .Values.core.env.vault_address }}"
+            - name: PUBLIC_URL
+              value: "{{ .Values.frontend.url }}"
+            - name: RABBITMQ_HOST
+              value: "{{ .Values.rabbitmq.broker_host }}"
+            - name: RABBITMQ_PORT
+              value: "{{ .Values.rabbitmq.broker_port }}"
+            - name: RABBITMQ_PROJECT_EVENTS_STREAM_MAX_AGE
+              value: "{{ .Values.rabbitmq.broker_project_events_max_age }}"
+            # secrets
+            - name: KEYCLOAK_REALM_MANAGER
+              valueFrom:
+                secretKeyRef:
+                  name: core-keycloak-secret
+                  key: kc_realm_manager_username
+            - name: KEYCLOAK_REALM_MANAGER_PWD
+              valueFrom:
+                secretKeyRef:
+                  name: core-keycloak-secret
+                  key: kc_realm_manager_password
+            - name: KEYCLOAK_RESOURCE_SERVER_ID
+              valueFrom:
+                secretKeyRef:
+                  name: core-keycloak-secret
+                  key: kc_resource_server_id
+            - name: KEYCLOAK_RESOURCE_SERVER_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: core-keycloak-secret
+                  key: kc_resource_server_secret
+            - name: MINIO_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: core-minio-secret
+                  key: minio_access_key
+            - name: MINIO_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: core-minio-secret
+                  key: minio_secret_key
+            - name: POSTGRESQL_USER
+              valueFrom:
+                secretKeyRef:
+                  name: core-postgres-secret
+                  key: core_db_username
+            - name: POSTGRESQL_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: core-postgres-secret
+                  key: core_db_password
+            - name: SMTP_USER
+              valueFrom:
+                secretKeyRef:
+                  name: core-smtp-secret
+                  key: user
+            - name: SMTP_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: core-smtp-secret
+                  key: password
+            - name: SPARK_BACKEND_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: core-spark-secret
+                  key: spark_core_token
+            {{- if $.Values.core.env.core_stripe_enabled }}
+            - name: STRIPE_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: core-stripe-secret
+                  key: token
+            - name: STRIPE_WEBHOOK_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: core-stripe-secret
+                  key: webhook_key
+            {{- end }}
+            - name: VAULT_ENCRYPTION_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: core-vault-secret
+                  key: encryption_key
+            - name: VAULT_TOKEN_ID
+              valueFrom:
+                secretKeyRef:
+                  name: core-vault-secret
+                  key: token_id
+            - name: CORE_ROOT_USER_EMAIL
+              valueFrom:
+                secretKeyRef:
+                  name: core-root-secret
+                  key: email
+            - name: CORE_ROOT_USER_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: core-root-secret
+                  key: password
+            - name: RABBITMQ_VIRTUAL_HOST
+              valueFrom:
+                secretKeyRef:
+                  name: core-broker-secret
+                  key: core_broker_vhost
+            - name: RABBITMQ_USER
+              valueFrom:
+                secretKeyRef:
+                  name: core-broker-secret
+                  key: core_broker_username
+            - name: RABBITMQ_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: core-broker-secret
+                  key: core_broker_password
+          image: "{{ .Values.core.image.registry }}/{{ .Values.core.image.name }}:{{ .Values.core.image.tag }}"
+          name: core
+          ports:
+            - containerPort: {{ .Values.core.env.core_container_port }}
+              name: core-port
+          resources:
+            limits:
+              cpu: "{{ .Values.resources.limits.cpu }}"
+              memory: "{{ .Values.resources.limits.memory }}"
+            requests:
+              cpu: "{{ .Values.resources.requests.cpu }}"
+              memory: "{{ .Values.resources.requests.memory }}"
+          livenessProbe:
+            httpGet:
+              path: /healthcheck
+              port: core-port
+            initialDelaySeconds: {{ .Values.livenessProbe.initialDelaySeconds }}
+            periodSeconds: {{ .Values.livenessProbe.periodSeconds }}
+            timeoutSeconds: {{ .Values.livenessProbe.timeoutSeconds }}
+            successThreshold: {{ .Values.livenessProbe.successThreshold }}
+            failureThreshold: {{ .Values.livenessProbe.failureThreshold }}
+          readinessProbe:
+            httpGet:
+              path: /healthcheck
+              port: core-port
+            initialDelaySeconds: {{ .Values.readinessProbe.initialDelaySeconds }}
+            periodSeconds: {{ .Values.readinessProbe.periodSeconds }}
+            timeoutSeconds: {{ .Values.readinessProbe.timeoutSeconds }}
+            successThreshold: {{ .Values.readinessProbe.successThreshold }}
+            failureThreshold: {{ .Values.readinessProbe.failureThreshold }}
+          volumeMounts:
+            - mountPath: "{{ .Values.keycloak.keycloak_config_path }}"
+              name: keycloakjson
+              subPath: keycloak.json
+      volumes:
+        - configMap:
+            name: keycloakjson
+          name: keycloakjson
+      {{- if $.Values.tolerations.enabled }}
+      tolerations:
+        - key: "dedicated"
+          operator: "Equal"
+          value: "memory-optimized"
+          effect: "NoSchedule"
+      {{- end }}
+      imagePullSecrets:
+        - name: "{{ .Values.registry.credentials.name }}"

@@ -1,0 +1,167 @@
+---
+core:
+  debug: false
+  env:
+    core_container_port: "8080"
+    core_svc_type: ClusterIP
+    core_svc_port: "8080"
+    core_upload_size_limit: "1000000000"
+    core_sample_size_limit: "128000000"
+    core_stats_size_limit: "32000000"
+    core_read_only_shared_connections: "false"
+    core_cron_lightweight: "false"
+    python_max_parallel_experiments: "5"
+    python_op_credit_cost: "50"
+    core_enabled_features: billing, encryption
+    core_stripe_enabled: true
+    core_file_preview_lines: "50"
+    core_file_preview_image_width: "512"
+    core_file_preview_image_height: "512"
+    core_file_preview_max_excel_size: "100000000"
+    core_security_disable_ssl_checks: "false"
+    stripe_plan_prod_id: PapAI_-_Plan
+    stripe_credits_prod_id: PapAI_-_Credits
+    stripe_secret_key: foo
+    core_stripe_webhook_key: bar
+    python_backend_url: https://localhost:2025
+    mlops_ingress_url_prefix: https://xyz.papai.ai
+    mlops_default_namespace: seldon
+    vault_address: https://localhost:8020
+    vault_encryption_key: foo
+    vault_token_id: bar
+    core_root_user_email: user@domain.com
+    core_root_user_password: bar
+  db:
+    core_db_url: jdbc:postgresql://postgres:5432/foo
+    core_db_host: postgres
+    core_db_port: 5432
+    core_db_name: foo
+    core_db_user: bar
+    core_db_pwd: baz
+    connection_pool_threads: 20
+    connection_pool_queue_size: 1000
+    flyway_baseline_on_migration: "false"
+  iotdb:
+    iotdb_host: localhost
+    iotdb_port: "6667"
+    iotdb_timeout: 10s
+  namespace: core
+  image:
+    registry: docker.io
+    name: datategy/papai-core
+    tag: 1.2.3
+  minAvailable: 1
+  replicas: 1
+  vsvc:
+    url_path: api/
+    url_hostname: core.example.com
+resources:
+  limits:
+    cpu: 4
+    memory: 3Gi
+  requests:
+    cpu: 2
+    memory: 2Gi
+livenessProbe:
+  initialDelaySeconds: 40
+  periodSeconds: 20
+  timeoutSeconds: 5
+  successThreshold: 1
+  failureThreshold: 5
+readinessProbe:
+  initialDelaySeconds: 40
+  periodSeconds: 20
+  timeoutSeconds: 5
+  successThreshold: 1
+  failureThreshold: 5
+frontend:
+  url: https://web.example.com
+smtp:
+  smtp_port: "123"
+  smtp_user: user@domain.com
+  smtp_password: baz
+  smtp_host: host.domain.com
+  smtp_start_tls: "false"
+  smtp_use_ssl: "true"
+istio:
+  namespace: istio-system
+  ingressgateway:
+    name: ingress-gateway
+tolerations:
+  enabled: false
+init_container:
+  enabled: true
+  postgres:
+    image:
+      name: postgres
+      version: 16
+  minio_client:
+    image:
+      name: minio/mc
+      version: RELEASE.2024-02-24T01-33-20Z
+keycloak:
+  namespace: keycloak
+  keycloak_config_path: ./keycloak.json
+  keycloak_server_url: https://localhost:9000
+  keycloak_realm_id: papai-org
+  keycloak_realm_client_id: core-service
+  keycloak_redirect_url: http://localhost:4200/auth/signin
+  keycloak_realm_manager_username: foo
+  keycloak_realm_manager_password: bar
+  keycloak_resource_server_id: foo
+  keycloak_resource_server_secret: bar
+spark:
+  spark_backend_url: http://localhost:8888
+  spark_statement_poll_interval: 5 seconds
+  spark_credit_cost_import: "10"
+  spark_credit_cost_export: "10"
+  spark_credit_cost_sample: "10"
+  spark_credit_cost_stats: "30"
+  spark_credit_cost_operation: "50"
+  spark_credit_cost_meaning: "30"
+  spark_core_token: bar
+minio:
+  minio_endpoint: localhost:9000
+  minio_default_workspace_bucket: papai
+  minio_core_bucket: core
+  minio_spark_bucket: spark
+  minio_job_lib_bucket: job-lib
+  minio_reports_bucket: reports
+  minio_modules_bucket: modules
+  minio_mlops_bucket: mlops
+  minio_envs_bucket: environments
+  minio_temporary_bucket: temporary
+  minio_connections_bucket: connections
+  minio_access_key: foo
+  minio_secret_key: bar
+polars:
+  debug: false
+  namespace: viz
+  svc_name: polars
+  svc_port: 1234
+  vsvc_url_path: api/viz
+rabbitmq:
+  broker_host: localhost
+  broker_port: 1234
+  broker_project_events_max_age: 1m
+  broker_vhost: foo
+  broker_user: bar
+  broker_pwd: baz
+migration:
+  backoff_limit: 1
+  restart_policy: OnFailure
+  image:
+    pull_policy: Always
+    registry: docker.io
+    name: datategy/papai-core-migrations
+    tag: 1.2.3
+  resources:
+    limits:
+      cpu: 2
+      memory: 1Gi
+    requests:
+      cpu: 1
+      memory: 500Mi
+registry:
+  credentials:
+    name: regcred

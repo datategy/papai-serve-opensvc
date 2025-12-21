@@ -1,0 +1,24 @@
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: keycloak
+spec:
+  hosts:
+    - "{{ .Values.keycloak.vsvc.url_hostname }}"
+  gateways:
+    - "{{ .Values.istio.namespace }}/{{ .Values.istio.ingressgateway.name }}"
+  http:
+    - match:
+        - uri:
+            prefix: "/{{ .Values.keycloak.vsvc.url_path }}"
+      rewrite:
+        uri: "/"
+      route:
+        - destination:
+            host: "keycloak.{{ .Values.keycloak.namespace }}.svc.cluster.local"
+            port:
+              number: {{ .Values.keycloak.service.port }}
+      headers:
+        response:
+          add:
+            Access-Control-Allow-Origin: "*"

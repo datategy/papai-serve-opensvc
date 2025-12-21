@@ -1,0 +1,58 @@
+DEFAULT:
+  env: "DEV"
+  docker_data_dir: "/srv/{svcpath}/docker"
+
+# Same as edge.netns, but shows a pattern for health checks via an app resource.
+# OpenSVC can monitor resources marked with `monitor=true` and run their `check`.
+
+container#0:
+  type: "docker"
+  image: "ghcr.io/opensvc/pause:latest"
+  rm: true
+
+ip#0:
+  type: "netns"
+  mode: "ipvlan-l2"
+  netns: "container#0"
+  ipdev: "{env.bridge}"
+  ipname: "{env.ipaddr}"
+  netmask: "{env.netmask}"
+  gateway: "{env.gateway}"
+
+env:
+  bridge: "docker0"
+  ipaddr: ""
+  netmask: ""
+  gateway: ""
+
+container#1:
+  type: "docker"
+  image: "postgres:17.3-bookworm"
+  netns: "container#0"
+  rm: true
+  run_args: "-e POSTGRES_USER=deployment-user -e POSTGRES_PASSWORD=deployment-password -e POSTGRES_DB=deployment -v /srv/{svcpath}/data/postgres:/var/lib/postgresql/data:rw"
+
+container#2:
+  type: "docker"
+  image: "datategy/model-interface-service:latest"
+  netns: "container#0"
+  rm: true
+  run_args: "-v /srv/{svcpath}/data/model-interface/config.yaml:/app/config.yaml:ro -e PAPAI_CONFIG_PATH=/app/config.yaml"
+
+container#3:
+  type: "docker"
+  image: "datategy/papai-model-instance:latest"
+  netns: "container#0"
+  rm: true
+  run_args: "-e PORT=8000"
+
+# Healthcheck example (synthetic):
+# - app#health checks the model-interface /status endpoint
+# - if you enable HA, mark this as monitor=true to trigger monitor_action.
+app#health:
+  type: "simple"
+  start: "/bin/true"
+  check: "curl -fsS http://localhost:2025/status >/dev/null"
+  monitor: true
+
+

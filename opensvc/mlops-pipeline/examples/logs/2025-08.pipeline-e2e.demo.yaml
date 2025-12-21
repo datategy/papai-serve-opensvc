@@ -1,0 +1,39 @@
+meta:
+  title: "Demo logs (synthetic) - pipeline E2E (ingest -> embeddings -> vector -> query)"
+  synthetic: true
+  scenario_date: "2025-08"
+
+timeline:
+  - ts: "2025-08-21T09:00:00Z"
+    actor: "Edge operator"
+    event: "opensvc.deploy.pipeline"
+    command: "python3 opensvc/mlops/scripts/opensvc_yaml_to_json.py opensvc/mlops-pipeline/configs/pipeline.netns.opensvc.yaml | om papai-pipeline/demo-2025-08 deploy --config=- --provision --local"
+    output:
+      - "edge-node.papai-pipeline/demo-2025-08  service target state set to provisioned"
+
+  - ts: "2025-08-21T09:00:20Z"
+    actor: "Edge operator"
+    event: "opensvc.status"
+    command: "om papai-pipeline/demo-2025-08 print status -r"
+    output:
+      - "demo-2025-08                 up"
+      - "  |- container#1 ........ up   qdrant/qdrant:1.12.6"
+      - "  |- container#2 ........ up   papai-embeddings-service"
+      - "  |- container#3 ........ up   papai-ingestion-service"
+      - "  `- container#4 ........ up   papai-rag-service"
+
+  - ts: "2025-08-21T09:01:00Z"
+    actor: "User"
+    event: "pipeline.ingest"
+    command: "curl -X POST http://<vip>:8020/ingest -H 'Content-Type: application/json' -d '{...}'"
+    output:
+      - "{\"status\":\"ok\",\"ingested\":2,\"chunks\":6}"
+
+  - ts: "2025-08-21T09:01:05Z"
+    actor: "User"
+    event: "pipeline.query"
+    command: "curl -X POST http://<vip>:8030/query -H 'Content-Type: application/json' -d '{...}'"
+    output:
+      - "{\"answer\":\"Professor Dumbledore welcomed students to Hogwarts.\",\"sources\":[\"doc-001\"]}"
+
+

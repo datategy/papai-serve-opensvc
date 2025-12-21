@@ -1,0 +1,65 @@
+DEFAULT:
+  env: "DEV"
+  docker_data_dir: "/srv/{svcpath}/docker"
+
+# Observability stack (OpenSVC) - netns mode
+#
+# Goal (Phase 2):
+# - Provide metrics collection & dashboards for:
+#   - papai-serve / model-interface
+#   - mlops pipeline services
+# - Provide a simple place to store “perf test results” artefacts
+#
+# Components:
+# - Prometheus (scrapes targets)
+# - Grafana (dashboards)
+# - Optional Loki (logs aggregation) - template provided separately
+#
+# Notes:
+# - Config files are mounted from /srv/{svcpath}/data/*
+# - Replace images/tags as needed.
+
+container#0:
+  type: "docker"
+  image: "ghcr.io/opensvc/pause:latest"
+  rm: true
+
+ip#0:
+  type: "netns"
+  mode: "ipvlan-l2"
+  netns: "container#0"
+  ipdev: "{env.bridge}"
+  ipname: "{env.ipaddr}"
+  netmask: "{env.netmask}"
+  gateway: "{env.gateway}"
+
+env:
+  bridge: "docker0"
+  ipaddr: ""
+  netmask: ""
+  gateway: ""
+
+# --- Prometheus ---
+container#1:
+  type: "docker"
+  image: "prom/prometheus:v2.54.1"
+  netns: "container#0"
+  rm: true
+  run_args: >-
+    -v /srv/{svcpath}/data/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    -v /srv/{svcpath}/data/prometheus/data:/prometheus:rw
+
+# --- Grafana ---
+container#2:
+  type: "docker"
+  image: "grafana/grafana:11.4.0"
+  netns: "container#0"
+  rm: true
+  run_args: >-
+    -e GF_SECURITY_ADMIN_USER=admin
+    -e GF_SECURITY_ADMIN_PASSWORD=admin
+    -e GF_AUTH_ANONYMOUS_ENABLED=false
+    -v /srv/{svcpath}/data/grafana/data:/var/lib/grafana:rw
+    -v /srv/{svcpath}/data/grafana/provisioning:/etc/grafana/provisioning:ro
+
+

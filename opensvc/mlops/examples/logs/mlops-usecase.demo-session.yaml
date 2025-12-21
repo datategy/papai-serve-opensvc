@@ -1,0 +1,98 @@
+meta:
+  title: "Demo logs - papai-serve (MLOps) edge deployment on OpenSVC"
+  scenario: "papAI core (K8s or OpenSVC) triggers an edge OpenSVC deployment (model interface + model instances)"
+  note: "This file contains synthetic logs for documentation/demo purposes."
+
+timeline:
+  - ts: "2025-12-19T14:40:01Z"
+    actor: "papAI core (UI)"
+    event: "deployment.create"
+    data:
+      project: "Harry Potter"
+      model: "Named entity recognition"
+      run_id: "f2f815da-a263-4b91-bb09-0ca11e1ec43a"
+      deployment_name: "XGBoost V2"
+      tags: ["DS", "PHEV", "Predictive maintenance"]
+      expected_endpoint: "/predict"
+
+  - ts: "2025-12-19T14:40:05Z"
+    actor: "papAI core (UI)"
+    event: "deployment.api_key.issued"
+    data:
+      key_name: "default_key"
+      expires_at: "2026-10-20T15:20:08Z"
+      token_preview: "sk-1234567890abcdef"
+      note: "Token shown once to the user."
+
+  - ts: "2025-12-19T14:40:10Z"
+    actor: "Edge operator"
+    event: "opensvc.bootstrap.model_interface_config"
+    command: "bash opensvc/mlops/scripts/bootstrap_service_files.sh /srv/papai-deploy/f2f815da-a263-4b91-bb09-0ca11e1ec43a/data"
+    output:
+      - "Wrote: /srv/papai-deploy/f2f815da-a263-4b91-bb09-0ca11e1ec43a/data/model-interface/config.yaml"
+
+  - ts: "2025-12-19T14:40:15Z"
+    actor: "Edge operator"
+    event: "opensvc.render.yaml"
+    command: "python3 opensvc/mlops/render_mlops_service.py --mode netns --values opensvc/mlops/values.example.yaml --format yaml > /tmp/papai-mlops.netns.opensvc.yaml"
+    output:
+      - "Rendered /tmp/papai-mlops.netns.opensvc.yaml"
+
+  - ts: "2025-12-19T14:40:16Z"
+    actor: "Edge operator"
+    event: "opensvc.convert.yaml_to_json"
+    command: "python3 opensvc/mlops/scripts/opensvc_yaml_to_json.py /tmp/papai-mlops.netns.opensvc.yaml > /tmp/papai-mlops.netns.json"
+    output:
+      - "Rendered /tmp/papai-mlops.netns.json"
+
+  - ts: "2025-12-19T14:40:20Z"
+    actor: "Edge operator"
+    event: "opensvc.deploy"
+    command: "cat /tmp/papai-mlops.netns.json | om papai-deploy/f2f815da-a263-4b91-bb09-0ca11e1ec43a deploy --config=- --provision --local"
+    output:
+      - "edge-node.papai-deploy/f2f815da-a263-4b91-bb09-0ca11e1ec43a  service target state set to provisioned"
+      - "edge-node.papai-deploy/f2f815da-a263-4b91-bb09-0ca11e1ec43a  provisioning started (async)"
+
+  - ts: "2025-12-19T14:40:35Z"
+    actor: "Edge operator"
+    event: "opensvc.status"
+    command: "om papai-deploy/f2f815da-a263-4b91-bb09-0ca11e1ec43a print status -r"
+    output:
+      - "f2f815da-a263-4b91-bb09-0ca11e1ec43a           up"
+      - "`- instances"
+      - "   `- edge-node                               up         idle, started"
+      - "      |- ip#0                ........ up         netns ipvlan-l2 10.0.0.42/24 eth0@container#0"
+      - "      |- container#0         ........ up         docker container ...@ghcr.io/opensvc/pause:latest"
+      - "      |- container#1         ........ up         docker container ...@postgres:17.3-bookworm"
+      - "      |- container#2         ........ up         docker container ...@datategy/model-interface-service:latest"
+      - "      |- container#3         ........ up         docker container ...@datategy/papai-model-instance:latest (PORT=8000)"
+      - "      `- container#4         ........ up         docker container ...@datategy/papai-model-instance:latest (PORT=8001)"
+
+  - ts: "2025-12-19T14:40:40Z"
+    actor: "Edge operator"
+    event: "opensvc.docker.ps"
+    command: "om papai-deploy/f2f815da-a263-4b91-bb09-0ca11e1ec43a docker ps"
+    output:
+      - "CONTAINER ID   IMAGE                                   STATUS          NAMES"
+      - "c6d7e0...      ghcr.io/opensvc/pause:latest             Up 1 minute     ...container.0"
+      - "1bf08b...      postgres:17.3-bookworm                   Up 1 minute     ...container.1"
+      - "acccaE...      datategy/model-interface-service:latest  Up 1 minute     ...container.2"
+      - "90aa12...      datategy/papai-model-instance:latest     Up 1 minute     ...container.3"
+      - "a0bb34...      datategy/papai-model-instance:latest     Up 1 minute     ...container.4"
+
+  - ts: "2025-12-19T14:41:10Z"
+    actor: "User"
+    event: "predict.call"
+    command: "curl -X POST -H 'Content-Type: application/json' -H 'X-API-Key: sk-1234567890abcdef' http://10.0.0.42:2025/predict -d '{\"features\": [[1.2, 3.4, 5.6]]}'"
+    output:
+      - "{\"predictions\": [0.87], \"sample_ids\": [\"b62_4Xr2...\"], \"models\": [{\"id\": \"model1-v1\"}, {\"id\": \"model1-v2\"}]}"
+
+  - ts: "2025-12-19T14:41:11Z"
+    actor: "papAI core (UI)"
+    event: "deployment.status.reachable"
+    data:
+      deployment_url: "https://test.org/model1"
+      status: "Active - reachable"
+      api_keys_count: 1
+
+

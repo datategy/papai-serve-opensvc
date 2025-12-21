@@ -1,0 +1,20 @@
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: spark
+spec:
+  type: {{ .Values.spark.env.spark_svc_type }}
+  selector:
+    app: spark
+  ports:
+{{- if $.Values.spark.debug }}
+    - protocol: TCP
+      port: {{ .Values.spark.env.spark_ui_port }}
+      name: portui
+      targetPort: {{ .Values.spark.env.spark_ui_port }}
+{{- end }}
+    - protocol: TCP
+      port: {{ .Values.spark.env.spark_app_port }}
+      name: portapi
+      targetPort: {{ .Values.spark.env.spark_app_port }}

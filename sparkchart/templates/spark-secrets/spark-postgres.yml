@@ -1,0 +1,10 @@
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: spark-postgres-secret
+type: Opaque
+stringData:
+  spark_db_name: "{{ .Values.spark.db.spark_db_name }}"
+  spark_db_username: "{{ .Values.spark.db.spark_db_username }}"
+  spark_db_password: "{{ .Values.spark.db.spark_db_password }}"

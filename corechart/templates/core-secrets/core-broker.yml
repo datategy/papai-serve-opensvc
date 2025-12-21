@@ -1,0 +1,10 @@
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: core-broker-secret
+type: Opaque
+stringData:
+  core_broker_vhost: "{{ .Values.rabbitmq.broker_vhost }}"
+  core_broker_username: "{{ .Values.rabbitmq.broker_user }}"
+  core_broker_password: "{{ .Values.rabbitmq.broker_pwd }}"

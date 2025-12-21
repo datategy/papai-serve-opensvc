@@ -1,0 +1,24 @@
+.DS_Store
+
+# --- References (must NOT be pushed) ---
+# These folders are kept locally to help generating OpenSVC scripts/configs, but are out of scope of this repo.
+builder-service/
+model-interface-service/
+docs.opensvc.com/
+datategy-model-artefacts/
+datategy-mlflow-model-signature/
+ansible/
+
+# Optional local references (recommended location)
+references/
+
+# --- Documents & archives (must NOT be pushed) ---
+*.pdf
+*.tgz
+RAPPORT-DACTIVITE-Datategy-HyperOpenX.txt
+
+# OpenSVC demo outputs
+opensvc/**/out/
+*.rendered.opensvc.json
+
+

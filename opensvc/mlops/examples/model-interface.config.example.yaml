@@ -1,0 +1,36 @@
+inference_listener:
+  service_name: webapi
+  config:
+    n_workers: 1
+    n_threads: 1
+    port: 2025
+  api_keys:
+    - friendly_name: default_key
+      token: sk-1234567890abcdef
+      expiry_date: "2026-10-20T15:20:08Z"
+model_collection:
+  config:
+    missing_model_inference: raise-if-any
+    decoding:
+      type: json
+  model_requests:
+    timeout: 2
+    retry:
+      attempts: 3
+      initial_wait_time: 1
+      backoff_factor: 0.3
+  models:
+    - url: "http://localhost:8000/predict"
+      weight: 1.0
+    - url: "http://localhost:8001/predict"
+      weight: 1.0
+output_data:
+  aggregation:
+    type: polling
+data_storage_backend:
+  type: database
+  config:
+    engine_url:
+      url: "postgresql://deployment-user:deployment-password@localhost:5432/deployment"
+
+

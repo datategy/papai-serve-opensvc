@@ -1,0 +1,31 @@
+meta:
+  title: "Perf metrics (demo) - 2025-09 load test"
+  synthetic: true
+  scenario_date: "2025-09"
+  scope:
+    service: "papai-deploy/loadtest-2025-09"
+    endpoint: "/predict"
+
+summary:
+  duration_s: 60
+  target_rps: 120
+  success_rate: "99.2%"
+
+latency_ms:
+  p50: 80
+  p95: 210
+  p99: 380
+
+errors:
+  total: 58
+  breakdown:
+    timeout: 41
+    http_5xx: 17
+
+resources:
+  model_instances: 2
+  notes:
+    - "Pattern validated: pool behind model-interface fan-out"
+    - "Use print status -r and docker ps for quick diagnosis"
+
+

@@ -1,0 +1,71 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  labels:
+    app: frontend
+spec:
+  replicas: {{ .Values.frontend.replicas }}
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app: frontend
+  template:
+    metadata:
+      labels:
+        app: frontend
+      annotations:
+        date: {{ now | date "2006-01-02T15:04:05" }}
+    spec:
+      containers:
+        - env:
+            - name: API_URL
+              value: "{{ .Values.core_api_url }}"
+            - name: PRODUCTION
+              value: "{{ .Values.production }}"
+            - name: SAAS_MODE
+              value: "{{ .Values.saas_mode }}"
+            - name: APP_VERSION
+              value: "{{ .Values.frontend.image.tag }}"
+            - name: CORE_VERSION
+              value: "{{ .Values.core.version }}"
+          image: "{{ .Values.frontend.image.repository }}:{{ .Values.frontend.image.tag | default .Chart.AppVersion }}"
+          name: frontend
+          {{- if regexMatch "latest$" $.Values.frontend.image.tag }}
+          imagePullPolicy: Always
+          {{- end }}
+          ports:
+            - containerPort: {{ .Values.frontend.container.port | int }}
+              name: frontendport
+          startupProbe:
+            httpGet:
+              path: /
+              port: frontendport
+            initialDelaySeconds: 20
+            periodSeconds: 20
+            timeoutSeconds: 60
+          readinessProbe:
+            httpGet:
+              path: /
+              port: frontendport
+            initialDelaySeconds: 20
+            periodSeconds: 10
+            timeoutSeconds: 60
+          livenessProbe:
+            httpGet:
+              path: /
+              port: frontendport
+            initialDelaySeconds: 20
+            periodSeconds: 10
+            timeoutSeconds: 60
+            failureThreshold: 3
+            terminationGracePeriodSeconds: 60
+          resources:
+            limits:
+              cpu: "{{ .Values.resources.limits.cpu }}"
+              memory: "{{ .Values.resources.limits.memory }}"
+            requests:
+              cpu: "{{ .Values.resources.requests.cpu }}"
+              memory: "{{ .Values.resources.requests.memory }}"
+      imagePullSecrets:
+        - name: "{{ .Values.registry.credentials.name }}"

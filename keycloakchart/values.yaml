@@ -1,0 +1,69 @@
+---
+keycloak:
+  debug: false
+  namespace: keycloak
+  image:
+    repository: datategy/o2-keycloak
+    tag: 1.0.8
+  replicas: 1
+  minAvailable: 1
+  resources:
+    limits:
+      cpu: "1"
+      memory: 600Mi
+    requests:
+      cpu: 10m
+      memory: 300Mi
+  env:
+    keycloak_admin_user: foofoo
+    keycloak_admin_password: barbar
+    kc_hostname_strict_backchannel: "false"
+    kc_https_key_store_file: /opt/keycloak/conf/cert.jks
+    kc_https_key_store_password: foo
+    kc_proxy_address_forwarding: "true"
+    kc_features: preview,token-exchange,scripts
+    kc_db_type: postgres
+    kc_db_url: jdbc:postgresql://postgres:5432/foo
+    kc_db_name: foo
+    kc_db_host: postgres
+    kc_db_port: 5432
+    kc_db_username: bar
+    kc_db_password: baz
+    kc_realm_manager_username: foo
+    kc_realm_manager_password: bar
+    frontend_public_url: https://host.domain.com
+    keycloak_url_local: http://keycloak.keycloak-ns.svc.cluster.local:8080
+    keycloak_session_idle: 14400
+    keycloak_session_max: 604800
+    keycloak_papai_quickstart_url: https://host.domain.com
+    keycloak_papai_webinar_url: https://host.domain.com
+    keycloak_papai_support_url: https://host.domain.com
+    keycloak_papai_slack_url: https://host.domain.com
+  service:
+    type: ClusterIP
+    port: 8080
+  vsvc:
+    url: https://example.example.com/keycloak/
+    url_hostname: example.example.com
+    url_path: keycloak/
+smtp:
+  smtp_port: "123"
+  smtp_user: user@domain.com
+  smtp_password: baz
+  smtp_host: host.domain.com
+  smtp_start_tls: "false"
+  smtp_use_ssl: "true"
+kubernetesClusterDomain: cluster.local
+istio:
+  namespace: istio-system
+  ingressgateway:
+    name: ingress-gateway
+registry:
+  credentials:
+    name: regcred
+init_container:
+  enabled: true
+  postgres:
+    image:
+      name: postgres
+      version: 16

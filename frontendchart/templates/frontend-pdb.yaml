@@ -1,0 +1,9 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: frontend
+spec:
+  minAvailable: {{ .Values.frontend.minAvailable }}
+  selector:
+    matchLabels:
+      app: frontend

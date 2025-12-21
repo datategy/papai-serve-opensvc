@@ -1,0 +1,50 @@
+DEFAULT:
+  env: "DEV"
+
+# Phase 2 template: 1 observability stack = 1 OpenSVC service
+# Suggested namespace: papai-obs/<site_or_env>
+#
+# Placeholders:
+# - {env.vip}: optional VIP for accessing Grafana/Prometheus
+
+container#0:
+  type: "docker"
+  image: "ghcr.io/opensvc/pause:latest"
+  rm: true
+
+ip#0:
+  type: "netns"
+  mode: "ipvlan-l2"
+  netns: "container#0"
+  ipdev: "{env.bridge}"
+  ipname: "{env.vip}"
+  netmask: "{env.netmask}"
+  gateway: "{env.gateway}"
+
+env:
+  bridge: "docker0"
+  vip: ""
+  netmask: ""
+  gateway: ""
+
+container#1:
+  type: "docker"
+  image: "prom/prometheus:v2.54.1"
+  netns: "container#0"
+  rm: true
+  run_args: >-
+    -v /srv/{svcpath}/data/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    -v /srv/{svcpath}/data/prometheus/data:/prometheus:rw
+
+container#2:
+  type: "docker"
+  image: "grafana/grafana:11.4.0"
+  netns: "container#0"
+  rm: true
+  run_args: >-
+    -e GF_SECURITY_ADMIN_USER=admin
+    -e GF_SECURITY_ADMIN_PASSWORD=admin
+    -v /srv/{svcpath}/data/grafana/data:/var/lib/grafana:rw
+    -v /srv/{svcpath}/data/grafana/provisioning:/etc/grafana/provisioning:ro
+
+

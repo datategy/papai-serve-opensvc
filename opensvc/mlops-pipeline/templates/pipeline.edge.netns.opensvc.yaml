@@ -1,0 +1,61 @@
+DEFAULT:
+  env: "DEV"
+
+# Phase 1 - Edge pipeline template (OpenSVC)
+# Intended usage:
+# - 1 pipeline = 1 OpenSVC service (namespace pattern: papai-pipeline/<pipeline_id>)
+#
+# Placeholders:
+# - {env.pipeline_id}: pipeline identifier
+# - {env.vip}: optional VIP (ip#0.ipname)
+
+container#0:
+  type: "docker"
+  image: "ghcr.io/opensvc/pause:latest"
+  rm: true
+
+ip#0:
+  type: "netns"
+  mode: "ipvlan-l2"
+  netns: "container#0"
+  ipdev: "{env.bridge}"
+  ipname: "{env.vip}"
+  netmask: "{env.netmask}"
+  gateway: "{env.gateway}"
+
+env:
+  pipeline_id: ""
+  bridge: "docker0"
+  vip: ""
+  netmask: ""
+  gateway: ""
+
+container#1:
+  type: "docker"
+  image: "qdrant/qdrant:1.12.6"
+  netns: "container#0"
+  rm: true
+  run_args: "-e QDRANT__SERVICE__HTTP_PORT=6333 -v /srv/{svcpath}/data/qdrant:/qdrant/storage:rw"
+
+container#2:
+  type: "docker"
+  image: "datategy/papai-embeddings-service:latest"
+  netns: "container#0"
+  rm: true
+  run_args: "-e PORT=8010"
+
+container#3:
+  type: "docker"
+  image: "datategy/papai-ingestion-service:latest"
+  netns: "container#0"
+  rm: true
+  run_args: "-e PORT=8020 -e EMBEDDINGS_URL=http://localhost:8010/embed -e VECTORDB_URL=http://localhost:6333"
+
+container#4:
+  type: "docker"
+  image: "datategy/papai-rag-service:latest"
+  netns: "container#0"
+  rm: true
+  run_args: "-e PORT=8030 -e VECTORDB_URL=http://localhost:6333 -e EMBEDDINGS_URL=http://localhost:8010/embed"
+
+

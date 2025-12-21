@@ -1,0 +1,21 @@
+DEFAULT:
+  env: "PRD"
+
+# This file illustrates OpenSVC HA knobs as YAML, to be merged manually into a service:
+#
+# - orchestrate=ha enables automatic failover (requires 2+ nodes and daemon orchestration)
+# - monitor_action defines what OpenSVC does when a monitored resource is down
+#
+# Exact values depend on your OpenSVC setup; keep this as “review template”.
+
+DEFAULT_ha:
+  orchestrate: "ha"
+  # Examples seen in docs: monitor_action can be failover, reboot, stop, ...
+  monitor_action: "failover"
+
+# Example resource flag:
+# Mark a critical resource as monitored so that a failure can trigger monitor_action.
+container#2_monitor:
+  monitor: true
+
+

@@ -1,0 +1,190 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: keycloak
+  labels:
+    app: keycloak
+spec:
+  replicas: {{ .Values.keycloak.replicas }}
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app: keycloak
+  template:
+    metadata:
+      labels:
+        app: keycloak
+      annotations:
+        date: {{ now | date "2006-01-02T15:04:05" }}
+    spec:
+      {{- if $.Values.init_container.enabled }}
+      initContainers:
+        - name: init-container
+          image: "{{ .Values.init_container.postgres.image.name }}:{{ .Values.init_container.postgres.image.version }}"
+          env:
+            - name: PGHOST
+              value: "{{ .Values.keycloak.env.kc_db_host }}"
+            - name: PGPORT
+              value: "{{ .Values.keycloak.env.kc_db_port }}"
+            - name: PGUSER
+              valueFrom:
+                secretKeyRef:
+                  name: keycloak-db-secret
+                  key: kc_db_username
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: keycloak-db-secret
+                  key: kc_db_password
+            - name: PGDATABASE
+              value: "{{ .Values.keycloak.env.kc_db_name }}"
+          command:
+            - /bin/sh
+            - -c
+            - |
+              while ! psql -c 'select 1' > /dev/null 2>&1; do
+                echo "waiting for database"
+                sleep 1
+              done
+              echo "database is ready!"
+      {{- end }}
+      containers:
+        - env:
+            - name: KUBERNETES_CLUSTER_DOMAIN
+              value: "{{ .Values.kubernetesClusterDomain }}"
+            - name: KEYCLOAK_ADMIN
+              valueFrom:
+                secretKeyRef:
+                  name: keycloak-admin-secret
+                  key: keycloak_admin_user
+            - name: KEYCLOAK_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: keycloak-admin-secret
+                  key: keycloak_admin_password
+            - name: KEYCLOAK_PRODUCTION
+              value: "true"
+            - name: KC_HOSTNAME_URL
+              value: "{{ .Values.keycloak.vsvc.url }}"
+            - name: KC_HOSTNAME_ADMIN_URL
+              value: "{{ .Values.keycloak.vsvc.url }}"
+            - name: KC_HOSTNAME_STRICT_BACKCHANNEL
+              value: "{{ .Values.keycloak.env.kc_hostname_strict_backchannel }}"
+            - name: KC_HTTPS_KEY_STORE_FILE
+              value: "{{ .Values.keycloak.env.kc_https_key_store_file }}"
+            - name: KC_HTTPS_KEY_STORE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: keycloak-keystore-secret
+                  key: kc_keystore_password
+            - name: PROXY_ADDRESS_FORWARDING
+              value: "{{ .Values.keycloak.env.kc_proxy_address_forwarding }}"
+            - name: KC_FEATURES
+              value: "{{ .Values.keycloak.env.kc_features }}"
+          {{- if not .Values.keycloak.debug }}
+            - name: KC_FEATURES_DISABLED
+              value: "admin2"
+          {{- end }}
+            - name: KC_DB
+              value: "{{ .Values.keycloak.env.kc_db_type }}"
+            - name: KC_DB_URL
+              value: "{{ .Values.keycloak.env.kc_db_url }}"
+            - name: KC_DB_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: keycloak-db-secret
+                  key: kc_db_username
+            - name: KC_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: keycloak-db-secret
+                  key: kc_db_password
+            - name: SMTP_PORT
+              value: "{{ .Values.smtp.smtp_port }}"
+            - name: SMTP_USER
+              valueFrom:
+                secretKeyRef:
+                  name: keycloak-smtp-secret
+                  key: smtp_user
+            - name: SMTP_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: keycloak-smtp-secret
+                  key: smtp_password
+            - name: SMTP_HOST
+              value: "{{ .Values.smtp.smtp_host }}"
+            - name: SMTP_START_TLS
+              value: "{{ .Values.smtp.smtp_start_tls }}"
+            - name: SMTP_USE_SSL
+              value: "{{ .Values.smtp.smtp_use_ssl }}"
+            - name: REALM_MANAGER_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: keycloak-realm-manager-secret
+                  key: kc_realm_manager_username
+            - name: REALM_MANAGER_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: keycloak-realm-manager-secret
+                  key: kc_realm_manager_password
+            - name: PUBLIC_URL
+              value: "{{ .Values.keycloak.env.frontend_public_url }}"
+            - name: KEYCLOAK_URL_LOCAL
+              value: "{{ .Values.keycloak.env.keycloak_url_local }}"
+            - name: KC_HEALTH_ENABLED
+              value: "true"
+            - name: REALM_SSO_SESSION_IDLE
+              value: "{{ .Values.keycloak.env.keycloak_session_idle }}"
+            - name: REALM_SSO_SESSION_MAX
+              value: "{{ .Values.keycloak.env.keycloak_session_max }}"
+            - name: REALM_CLIENT_SESSION_IDLE
+              value: "{{ .Values.keycloak.env.keycloak_session_idle }}"
+            - name: REALM_CLIENT_SESSION_MAX
+              value: "{{ .Values.keycloak.env.keycloak_session_max }}"
+            - name: KC_SPI_EVENTS_LISTENER_EMAIL_CONFIRMATION_EVENT_LISTENER_QUICK_START
+              value: "{{ .Values.keycloak.env.keycloak_papai_quickstart_url }}"
+            - name: KC_SPI_EVENTS_LISTENER_EMAIL_CONFIRMATION_EVENT_LISTENER_WEBINAR_SCHEDULE
+              value: "{{ .Values.keycloak.env.keycloak_papai_webinar_url }}"
+            - name: KC_SPI_EVENTS_LISTENER_EMAIL_CONFIRMATION_EVENT_LISTENER_SUPPORT
+              value: "{{ .Values.keycloak.env.keycloak_papai_support_url }}"
+            - name: KC_SPI_EVENTS_LISTENER_EMAIL_CONFIRMATION_EVENT_LISTENER_SLACK_COMMUNITY
+              value: "{{ .Values.keycloak.env.keycloak_papai_slack_url }}"
+          image: "{{ .Values.keycloak.image.repository }}:{{ .Values.keycloak.image.tag | default .Chart.AppVersion }}"
+          name: keycloak
+          ports:
+            - name: keycloakport
+              containerPort: 8443
+            - name: liveness-port
+              containerPort: 8080
+          startupProbe:
+            httpGet:
+              path: /health/started
+              port: liveness-port
+            initialDelaySeconds: 60
+            periodSeconds: 30
+            timeoutSeconds: 180
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: liveness-port
+            initialDelaySeconds: 60
+            periodSeconds: 20
+            timeoutSeconds: 120
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: liveness-port
+            initialDelaySeconds: 30
+            periodSeconds: 20
+            timeoutSeconds: 120
+            failureThreshold: 3
+            terminationGracePeriodSeconds: 60
+          resources:
+            limits:
+              cpu: "{{ .Values.keycloak.resources.limits.cpu }}"
+              memory: "{{ .Values.keycloak.resources.limits.memory }}"
+            requests:
+              cpu: "{{ .Values.keycloak.resources.requests.cpu }}"
+              memory: "{{ .Values.keycloak.resources.requests.memory }}"
+      imagePullSecrets:
+        - name: "{{ .Values.registry.credentials.name }}"
